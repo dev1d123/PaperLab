@@ -21,8 +21,8 @@ export interface Example {
   tutor?: TutorFeedback;
   /** Zona del dibujo en la foto (normalizada). */
   box?: { x: number; y: number; width: number; height: number };
-  module: 'physics' | 'circuits' | 'flowcharts' | 'math';
-  skill: 'physics' | 'circuit' | 'flowchart' | 'math_geo';
+  module: 'physics' | 'circuits' | 'flowcharts' | 'math' | 'chemistry';
+  skill: 'physics' | 'circuit' | 'flowchart' | 'math_geo' | 'chemistry';
   exercise_type: string;
   title: string;
   explanation: string;
@@ -238,6 +238,15 @@ const QUESTIONS: Record<string, string> = {
   recursive_flowchart: 'Hallar fact(3)',
   equation_solver: 'Resolver la ecuación',
   function_graph: 'Graficar la función y hallar vértice y raíces',
+  // Química
+  density_tower: 'Determinar en qué capa flotará el objeto según su densidad',
+  kinetic_states: 'Explicar el comportamiento de las partículas según la temperatura',
+  candle_combustion: 'Determinar por qué se extingue la llama y cuánto asciende el agua',
+  solubility_saturation: 'Determinar si la solución es insaturada o tiene precipitado en el fondo',
+  gas_reaction: 'Demostrar la conservación de la masa en la reacción con desprendimiento de gas',
+  mixture_separation: 'Identificar los pigmentos separados por cromatografía en papel',
+  lewis_to_3d_molecule: 'Convertir la estructura de Lewis plana en geometría molecular 3D',
+  ph_scale_indicator: 'Determinar el pH de la muestra y clasificarla como ácido, neutro o base',
   geometry_3d: 'Hallar el volumen y el área total',
   analytic_geometry: 'Hallar la distancia, el punto medio y la pendiente',
   geometric_angles: 'Hallar el valor de x',
@@ -757,6 +766,202 @@ const EXAMPLES_L1: Example[] = [
       s.text(X0 + 196, 258, '70°', 32);
       s.text(X0 + 100, 140, 'x', 40);
       s.text(X0 + 330, 180, 'Hallar x');
+    },
+  },
+
+  // ============================== QUÍMICA ==============================
+  {
+    module: 'chemistry', skill: 'chemistry', exercise_type: 'density_tower',
+    title: 'Torre de Densidades y Flotabilidad (1.° Sec)',
+    explanation: 'Estratificación de 3 líquidos inmiscibles y flotabilidad de un objeto según Arquímedes.',
+    question: 'Determinar en qué capa flotará el objeto según su densidad',
+    data: {
+      layers: [
+        { name: 'Aceite', density_g_cm3: 0.92, color_hex: '#EAB308' },
+        { name: 'Agua', density_g_cm3: 1.0, color_hex: '#38BDF8' },
+        { name: 'Miel', density_g_cm3: 1.42, color_hex: '#F97316' },
+      ],
+      object_name: 'Corcho',
+      object_mass_g: 15,
+      object_volume_cm3: 20,
+      object_density_g_cm3: 0.75,
+      settling_layer_index: 0,
+    },
+    tutor: {
+      mood: 'happy', has_error: false, error_type: null,
+      pedagogical_feedback: '¡Excelente! Como el corcho tiene densidad de 0.75 g/cm³, flota sobre el aceite.',
+      socratic_challenge: '¿Qué pasaría si el objeto fuera de plástico con densidad 1.2 g/cm³?',
+      fun_fact: 'La miel es casi 1.5 veces más densa que el agua debido a su alta concentración de azúcares.',
+      mistakes: [],
+    },
+    sketch: (s) => {
+      s.rect(X0 + 50, 60, 120, 200);
+      s.line(X0 + 50, 130, X0 + 170, 130);
+      s.line(X0 + 50, 195, X0 + 170, 195);
+      s.text(X0 + 190, 100, 'Aceite (0.92 g/cm³)', 36);
+      s.text(X0 + 190, 165, 'Agua (1.00 g/cm³)', 36);
+      s.text(X0 + 190, 230, 'Miel (1.42 g/cm³)', 36);
+      s.circle(X0 + 110, 95, 25);
+      s.text(X0 + 102, 102, 'C', 26);
+      s.text(X0 + 190, 275, 'Corcho: m=15g, V=20cm³', 34);
+    },
+  },
+  {
+    module: 'chemistry', skill: 'chemistry', exercise_type: 'kinetic_states',
+    title: 'Teoría Cinético-Molecular (1.° Sec)',
+    explanation: 'Comportamiento de las partículas en estado sólido, líquido y gaseoso según la temperatura.',
+    question: 'Explicar el comportamiento de las partículas según la temperatura',
+    data: { substance: 'H2O', initial_temperature_c: 25, state_shown: 'all_three', particle_count: 36, avg_velocity_factor: 1.0 },
+    tutor: {
+      mood: 'happy', has_error: false, error_type: null,
+      pedagogical_feedback: '¡Muy bien! A 25 °C el agua es líquida y las moléculas fluyen con libertad manteniendo volumen.',
+      socratic_challenge: '¿Qué cambio ocurre a nivel molecular cuando la temperatura desciende por debajo de 0 °C?',
+      fun_fact: 'El agua es una de las pocas sustancias que se expande al congelarse debido a su red cristalina hexagonal.',
+      mistakes: [],
+    },
+    sketch: (s) => {
+      s.rect(X0 + 20, 100, 90, 120);
+      s.rect(X0 + 130, 100, 90, 120);
+      s.rect(X0 + 240, 100, 90, 120);
+      s.text(X0 + 35, 250, 'Sólido', 32);
+      s.text(X0 + 145, 250, 'Líquido', 32);
+      s.text(X0 + 265, 250, 'Gas', 32);
+      s.text(X0 + 60, 75, 'T = 25 °C  (H₂O)', 38);
+    },
+  },
+  {
+    module: 'chemistry', skill: 'chemistry', exercise_type: 'candle_combustion',
+    title: 'Combustión y Consumo de O₂ (1.° Sec)',
+    explanation: 'Vela encendida en plato con agua cubierta por vaso invertido.',
+    question: 'Determinar por qué se extingue la llama y cuánto asciende el agua',
+    data: { candle_height_cm: 5.0, jar_volume_ml: 250.0, initial_oxygen_percent: 21.0, combustion_time_s: 8.5, water_rise_percent: 20.0 },
+    tutor: {
+      mood: 'happy', has_error: false, error_type: null,
+      pedagogical_feedback: '¡Correcto! Al consumirse el 21% de O₂ y contraerse los gases por enfriamiento, el agua asciende.',
+      socratic_challenge: '¿Por qué la vela se apaga antes de consumir todo el volumen total de aire del vaso?',
+      fun_fact: 'El aire atmosférico tiene solo un 21% de oxígeno; el 78% restante es nitrógeno inerte que no reacciona.',
+      mistakes: [],
+    },
+    sketch: (s) => {
+      s.line(X0 + 30, 260, X0 + 270, 260);
+      s.rect(X0 + 60, 90, 120, 170);
+      s.rect(X0 + 105, 180, 30, 80);
+      s.circle(X0 + 120, 160, 16);
+      s.text(X0 + 200, 140, 'Vaso 250 ml', 34);
+      s.text(X0 + 200, 200, 'Agua en plato', 34);
+      s.text(X0 + 200, 240, 'Vela encendida', 34);
+    },
+  },
+  {
+    module: 'chemistry', skill: 'chemistry', exercise_type: 'solubility_saturation',
+    title: 'Solubilidad y Saturación (1.° Sec)',
+    explanation: 'Disolución de sal (NaCl) en 100 ml de agua a 20 °C.',
+    question: 'Determinar si la solución es insaturada o tiene precipitado en el fondo',
+    data: { solute_name: 'NaCl', water_volume_ml: 100, water_temperature_c: 20, solute_added_g: 38, max_solubility_g: 36, is_saturated: true, precipitate_g: 2.0 },
+    tutor: {
+      mood: 'happy', has_error: false, error_type: null,
+      pedagogical_feedback: '¡Bien identificado! Como agregaste 38 g y el límite a 20 °C es 36 g, 2 gramos quedan en el fondo.',
+      socratic_challenge: '¿Qué podrías hacer con el vaso para lograr que esos 2 gramos de precipitado se disuelvan sin agregar más agua?',
+      fun_fact: 'A 100 °C el agua puede disolver casi 40 gramos de sal y más de 400 gramos de azúcar.',
+      mistakes: [],
+    },
+    sketch: (s) => {
+      s.rect(X0 + 50, 90, 130, 160);
+      s.line(X0 + 50, 150, X0 + 180, 150);
+      s.text(X0 + 60, 220, '•••• precipitado', 26);
+      s.text(X0 + 200, 130, '100 ml H₂O (20 °C)', 34);
+      s.text(X0 + 200, 180, 'Soluto: 38 g NaCl', 34);
+      s.text(X0 + 200, 230, 'Límite: 36 g/100ml', 34);
+    },
+  },
+  {
+    module: 'chemistry', skill: 'chemistry', exercise_type: 'gas_reaction',
+    title: 'Reacción Química con Gas (2.° Sec)',
+    explanation: 'Reacción de vinagre con bicarbonato produciendo CO₂ en botella cerrada.',
+    question: 'Demostrar la conservación de la masa en la reacción con desprendimiento de gas',
+    data: { acid_name: 'Vinagre', bicarbonate_mass_g: 10, acid_volume_ml: 50, initial_total_mass_g: 160, co2_produced_liters: 1.25, balloon_diameter_cm: 14 },
+    tutor: {
+      mood: 'happy', has_error: false, error_type: null,
+      pedagogical_feedback: '¡Excelente! La masa antes y después de la reacción se mantiene constante en 160 g.',
+      socratic_challenge: '¿Por qué si realizamos este mismo experimento en un vaso abierto la balanza parecería perder peso?',
+      fun_fact: 'El CO₂ desprendido es el mismo gas que produce las burbujas en las bebidas gaseosas y extingue el fuego.',
+      mistakes: [],
+    },
+    sketch: (s) => {
+      s.rect(X0 + 70, 140, 80, 110);
+      s.circle(X0 + 110, 100, 40);
+      s.rect(X0 + 40, 255, 140, 25);
+      s.text(X0 + 65, 272, '160.0 g', 26);
+      s.text(X0 + 170, 110, 'Globo con CO₂', 34);
+      s.text(X0 + 170, 170, 'Vinagre + Bicarbonato', 34);
+      s.text(X0 + 170, 230, 'Balanza cerrada', 34);
+    },
+  },
+  {
+    module: 'chemistry', skill: 'chemistry', exercise_type: 'mixture_separation',
+    title: 'Cromatografía en Papel (2.° Sec)',
+    explanation: 'Separación por capilaridad de pigmentos de tinta utilizando alcohol.',
+    question: 'Identificar los pigmentos separados por cromatografía en papel',
+    data: { mixture_type: 'chromatography', sample_name: 'Tinta negra', solvent_name: 'Alcohol', bands: [{ color_name: 'Amarillo', color_hex: '#EAB308', rf_value: 0.82 }, { color_name: 'Magenta', color_hex: '#EC4899', rf_value: 0.52 }, { color_name: 'Cian', color_hex: '#06B6D4', rf_value: 0.28 }] },
+    tutor: {
+      mood: 'happy', has_error: false, error_type: null,
+      pedagogical_feedback: '¡Bien observado! La tinta negra se descompuso en bandas de color amarillo, magenta y cian.',
+      socratic_challenge: '¿Por qué el pigmento amarillo viajó más lejos por el papel que el pigmento cian?',
+      fun_fact: 'La cromatografía fue inventada en 1900 por el botánico ruso Mijaíl Tsvet para separar los pigmentos de las hojas.',
+      mistakes: [],
+    },
+    sketch: (s) => {
+      s.rect(X0 + 70, 70, 60, 190);
+      s.line(X0 + 40, 250, X0 + 160, 250);
+      s.circle(X0 + 100, 230, 8);
+      s.text(X0 + 150, 100, 'Frente solvente', 32);
+      s.text(X0 + 150, 140, 'Banda amarilla (Rf=0.82)', 32);
+      s.text(X0 + 150, 180, 'Banda magenta (Rf=0.52)', 32);
+      s.text(X0 + 150, 220, 'Banda cian (Rf=0.28)', 32);
+    },
+  },
+  {
+    module: 'chemistry', skill: 'chemistry', exercise_type: 'lewis_to_3d_molecule',
+    title: 'De Lewis a Molécula 3D (Agua H₂O) (3.° Sec)',
+    explanation: 'Conversión de fórmula plana a geometría molecular angular tridimensional.',
+    question: 'Convertir la estructura de Lewis plana en geometría molecular 3D',
+    data: { formula: 'H2O', molecule_name: 'Agua', geometry_name: 'Angular', bond_angle_degrees: 104.5, atoms: [{ element: 'O', position: [0, 0, 0], charge: -0.66 }, { element: 'H', position: [-0.76, 0.59, 0], charge: 0.33 }, { element: 'H', position: [0.76, 0.59, 0], charge: 0.33 }], bonds: [{ from_atom: 0, to_atom: 1, bond_type: 'single' }, { from_atom: 0, to_atom: 2, bond_type: 'single' }] },
+    tutor: {
+      mood: 'happy', has_error: false, error_type: null,
+      pedagogical_feedback: '¡Excelente geometría! El agua tiene forma angular con un ángulo de enlace de 104.5°.',
+      socratic_challenge: '¿Por qué el ángulo no es 180° en línea recta si son solo dos hidrógenos unidos al oxígeno?',
+      fun_fact: 'La forma angular del agua le da polaridad eléctrica, lo que permite que sea el solvente universal de la vida.',
+      mistakes: [],
+    },
+    sketch: (s) => {
+      s.text(X0 + 110, 150, '..', 36);
+      s.text(X0 + 100, 180, ': O :', 44);
+      s.text(X0 + 40, 180, 'H —', 44);
+      s.text(X0 + 150, 180, '— H', 44);
+      s.text(X0 + 200, 120, 'Fórmula: H₂O', 40);
+      s.text(X0 + 200, 180, 'Geometría: Angular', 40);
+      s.text(X0 + 200, 240, 'Ángulo: 104.5°', 40);
+    },
+  },
+  {
+    module: 'chemistry', skill: 'chemistry', exercise_type: 'ph_scale_indicator',
+    title: 'Escala de pH con Col Morada (4.° Sec)',
+    explanation: 'Medición colorimétrica de acidez con indicador natural de antocianinas.',
+    question: 'Determinar el pH de la muestra y clasificarla como ácido, neutro o base',
+    data: { indicator_used: 'Col Morada', samples: [{ substance_name: 'Zumo de Limón', ph_value: 2.2, indicator_color_hex: '#EF4444', classification: 'acid' }] },
+    tutor: {
+      mood: 'happy', has_error: false, error_type: null,
+      pedagogical_feedback: '¡Bien clasificado! El zumo de limón tiene pH ≈ 2.2 y vira al rojo intenso, indicando un ácido.',
+      socratic_challenge: 'Si a este zumo de limón le añadimos poco a poco una base como bicarbonato, ¿hacia qué color virará?',
+      fun_fact: 'El jugo gástrico de nuestro estómago tiene un pH entre 1.5 y 2.0, casi tan ácido como el zumo de limón.',
+      mistakes: [],
+    },
+    sketch: (s) => {
+      s.rect(X0 + 60, 100, 50, 130);
+      s.arc(X0 + 85, 230, 25, 0, Math.PI);
+      s.text(X0 + 130, 130, 'Zumo de limón', 36);
+      s.text(X0 + 130, 180, 'Indicador: Col Morada', 34);
+      s.text(X0 + 130, 230, 'Viraje: Rojo (pH = 2.2)', 34);
     },
   },
 ];

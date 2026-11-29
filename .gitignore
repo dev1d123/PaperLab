@@ -82,6 +82,9 @@ htmlcov/
 .env.*
 !.env.example
 !.env.template
+apikey.txt
+scratch/
+
 
 # ==============================
 # Jupyter Notebook

@@ -6,6 +6,7 @@ from modules.analysis.domain.skills.physics import PhysicsSkill
 from modules.analysis.domain.skills.circuit import CircuitSkill
 from modules.analysis.domain.skills.flowchart import FlowchartSkill
 from modules.analysis.domain.skills.math_geo import MathGeoSkill
+from modules.analysis.domain.skills.chemistry import ChemistrySkill
 from shared.errors import SkillNotFoundError
 from shared.types import SkillId, normalize_skill_id
 
@@ -15,6 +16,7 @@ _SKILLS_REGISTRY: Dict[SkillId, Skill] = {
     SkillId.CIRCUIT: CircuitSkill(),
     SkillId.FLOWCHART: FlowchartSkill(),
     SkillId.MATH_GEO: MathGeoSkill(),
+    SkillId.CHEMISTRY: ChemistrySkill(),
 }
 
 
@@ -55,6 +57,7 @@ __all__ = [
     "CircuitSkill",
     "FlowchartSkill",
     "MathGeoSkill",
+    "ChemistrySkill",
     "get_skill",
     "list_available_skills",
 ]

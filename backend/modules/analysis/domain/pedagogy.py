@@ -392,7 +392,128 @@ def _math(exercise_type: str, d: Any) -> list[PedagogicalFinding]:
     return out
 
 
-_DETECTORS = {"physics": _physics, "circuit": _circuit, "flowchart": _flowchart, "math_geo": _math}
+# --------------------------------------------------------------------------------------------- química
+def _chemistry(exercise_type: str, d: Any) -> list[PedagogicalFinding]:
+    out: list[PedagogicalFinding] = []
+    if exercise_type == "density_tower":
+        layers = _g(d, "layers") or []
+        for i in range(len(layers) - 1):
+            d1 = _g(layers[i], "density_g_cm3")
+            d2 = _g(layers[i + 1], "density_g_cm3")
+            n1 = _g(layers[i], "name") or "capa superior"
+            n2 = _g(layers[i + 1], "name") or "capa inferior"
+            if d1 is not None and d2 is not None and d1 > d2:
+                out.append(PedagogicalFinding(
+                    "inverted_density", "critical",
+                    f"{n1} (ρ={_f(d1)} g/cm³) está dibujado encima de {n2} (ρ={_f(d2)} g/cm³).",
+                    f"¡Cuidado! {n1} tiene mayor densidad ({_f(d1)} g/cm³) que {n2} ({_f(d2)} g/cm³): por flotabilidad se hundirá hasta el fondo.",
+                    f"Si el líquido más denso siempre desciende, ¿en qué orden deberían estratificarse {n1} y {n2}?",
+                    "El líquido con mayor densidad (más masa por unidad de volumen) siempre va más abajo.",
+                ))
+        m = _g(d, "object_mass_g")
+        v = _g(d, "object_volume_cm3")
+        if m is not None and m <= 0:
+            out.append(_impossible("la masa del objeto", m, "g"))
+        if v is not None and v <= 0:
+            out.append(_impossible("el volumen del objeto", v, "cm³"))
+    elif exercise_type == "kinetic_states":
+        temp = _g(d, "initial_temperature_c")
+        if temp is not None and temp < -273.15:
+            out.append(PedagogicalFinding(
+                "impossible_value", "critical",
+                f"Temperatura de {_f(temp)} °C (por debajo del cero absoluto -273.15 °C).",
+                f"¡Cuidado! Una temperatura de {_f(temp)} °C es físicamente imposible: no existe nada más frío que el cero absoluto (-273.15 °C).",
+                "¿Qué le ocurre al movimiento térmico de las moléculas al acercarse al cero absoluto?",
+            ))
+    elif exercise_type == "candle_combustion":
+        vol = _g(d, "jar_volume_ml")
+        h = _g(d, "candle_height_cm")
+        if vol is not None and vol <= 0:
+            out.append(_impossible("el volumen del vaso", vol, "ml"))
+        if h is not None and h <= 0:
+            out.append(_impossible("la altura de la vela", h, "cm"))
+    elif exercise_type == "solubility_saturation":
+        w_vol = _g(d, "water_volume_ml")
+        s_add = _g(d, "solute_added_g")
+        if w_vol is not None and w_vol <= 0:
+            out.append(_impossible("el volumen de agua", w_vol, "ml"))
+        if s_add is not None and s_add < 0:
+            out.append(_impossible("la masa de soluto", s_add, "g"))
+    elif exercise_type == "gas_reaction":
+        b_m = _g(d, "bicarbonate_mass_g")
+        a_v = _g(d, "acid_volume_ml")
+        if b_m is not None and b_m <= 0:
+            out.append(_impossible("la masa de bicarbonato", b_m, "g"))
+        if a_v is not None and a_v <= 0:
+            out.append(_impossible("el volumen de vinagre", a_v, "ml"))
+    elif exercise_type == "lewis_to_3d_molecule":
+        atoms = _g(d, "atoms") or []
+        bonds = _g(d, "bonds") or []
+        bond_counts: dict[int, int] = {}
+        for b in bonds:
+            fa = _g(b, "from_atom")
+            ta = _g(b, "to_atom")
+            bt = _g(b, "bond_type") or "single"
+            mult = 2 if bt == "double" else 3 if bt == "triple" else 1
+            if fa is not None:
+                bond_counts[fa] = bond_counts.get(fa, 0) + mult
+            if ta is not None:
+                bond_counts[ta] = bond_counts.get(ta, 0) + mult
+        for idx, atom in enumerate(atoms):
+            elem = (_g(atom, "element") or "").upper()
+            total_b = bond_counts.get(idx, 0)
+            if elem == "H" and total_b > 1:
+                out.append(PedagogicalFinding(
+                    "octet_rule_violation", "critical",
+                    f"El átomo de Hidrógeno #{idx + 1} tiene {total_b} enlaces.",
+                    f"¡Cuidado! El Hidrógeno solo tiene 1 electrón y se estabiliza con 2 (dueto): no puede formar más de 1 enlace simple.",
+                    "¿Cuántos enlaces como máximo puede compartir un átomo de Hidrógeno?",
+                ))
+            elif elem == "C" and total_b > 4:
+                out.append(PedagogicalFinding(
+                    "octet_rule_violation", "critical",
+                    f"El átomo de Carbono #{idx + 1} tiene {total_b} enlaces (supera la tetravalencia).",
+                    f"¡Atención! El Carbono tiene {total_b} enlaces ({total_b * 2} electrones compartidos). Supera el octeto y la tetravalencia máxima de 4 enlaces.",
+                    "¿Cuál es el número máximo de enlaces covalentes que puede formar un átomo de Carbono?",
+                ))
+    elif exercise_type == "ph_scale_indicator":
+        samples = _g(d, "samples") or []
+        for s in samples:
+            ph = _g(s, "ph_value")
+            name = _g(s, "substance_name") or "muestra"
+            cls_name = _g(s, "classification")
+            if ph is not None and (ph < 0 or ph > 14):
+                out.append(PedagogicalFinding(
+                    "impossible_value", "critical",
+                    f"{name} tiene pH de {_f(ph)} (fuera de la escala 0-14).",
+                    f"¡Cuidado! El pH de {name} ({_f(ph)}) está fuera de la escala acuosa estándar (0 a 14).",
+                    "¿Cuál es el rango numérico de la escala de pH para soluciones acuosas?",
+                ))
+            elif ph is not None and cls_name:
+                if ph > 7.5 and cls_name == "acid":
+                    out.append(PedagogicalFinding(
+                        "ph_scale_inversion", "warning",
+                        f"{name} tiene pH de {_f(ph)} pero fue clasificada como 'ácido'.",
+                        f"¡Atención! Un pH de {_f(ph)} es mayor que 7 (es una sustancia básica/alcalina, no un ácido).",
+                        "En la escala de pH, ¿qué valores corresponden a los ácidos y cuáles a las bases?",
+                    ))
+                elif ph < 6.5 and cls_name == "base":
+                    out.append(PedagogicalFinding(
+                        "ph_scale_inversion", "warning",
+                        f"{name} tiene pH de {_f(ph)} pero fue clasificada como 'base'.",
+                        f"¡Atención! Un pH de {_f(ph)} es menor que 7 (es una sustancia ácida, no una base).",
+                        "En la escala de pH, ¿el valor 7 indica acidez, basicidad o neutralidad?",
+                    ))
+    return out
+
+
+_DETECTORS = {
+    "physics": _physics,
+    "circuit": _circuit,
+    "flowchart": _flowchart,
+    "math_geo": _math,
+    "chemistry": _chemistry,
+}
 
 
 def detect_student_mistakes(skill_id: str, exercise_type: str, data: Any) -> list[PedagogicalFinding]:
@@ -431,6 +552,11 @@ _DEFAULT_TUTOR = {
         "¡Bien planteado! Mira cómo cada paso se apoya en una propiedad que ya conoces.",
         "¿Podrías comprobar tu resultado por otro camino distinto?",
         "La palabra 'álgebra' viene del árabe al-ŷabr, del libro de al-Juarismi del siglo IX.",
+    ),
+    "chemistry": (
+        "¡Reacción y materia bien identificadas! Observa cómo interactúan las partículas en el holograma.",
+        "¿Qué ocurriría a nivel molecular si aumentas la temperatura o la concentración de los reactivos?",
+        "Antoine Lavoisier demostró en 1789 que en una reacción química la materia no se crea ni se destruye, solo se transforma.",
     ),
 }
 

@@ -7,10 +7,20 @@ import { physicsPlan } from './physics';
 import { circuitPlan } from './circuits';
 import { flowPlan } from './flow';
 import { mathFigurePlan } from './mathSims';
+import { chemistryPlan } from './chemistry';
 
 export function buildSimulationPlan(exerciseType: string, data: Record<string, unknown>): SolutionPlan | null {
   try {
     switch (exerciseType) {
+      case 'density_tower':
+      case 'kinetic_states':
+      case 'candle_combustion':
+      case 'solubility_saturation':
+      case 'gas_reaction':
+      case 'mixture_separation':
+      case 'lewis_to_3d_molecule':
+      case 'ph_scale_indicator':
+        return chemistryPlan(exerciseType, data);
       case 'equation_solver':
         return planFromEquation(data);
       case 'function_graph':

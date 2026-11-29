@@ -77,6 +77,15 @@ const EXERCISE_TYPE_TO_FRONTEND_ID: Record<string, string> = {
   function_graph: 'math_function_graph',
   equation_solver: 'math_equation_solver',
   geometric_angles: 'math_geometric_angles',
+  // Química
+  density_tower: 'chemistry_density_tower',
+  kinetic_states: 'chemistry_kinetic_states',
+  candle_combustion: 'chemistry_candle_combustion',
+  solubility_saturation: 'chemistry_solubility',
+  gas_reaction: 'chemistry_gas_reaction',
+  mixture_separation: 'chemistry_chromatography',
+  lewis_to_3d_molecule: 'chemistry_lewis_3d',
+  ph_scale_indicator: 'chemistry_ph_indicator',
 };
 
 const extractErrorMessage = async (response: Response): Promise<string> => {

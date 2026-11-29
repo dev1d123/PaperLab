@@ -82,3 +82,20 @@ def validate_math_geo_data(exercise_type: str, data: Any) -> list[str]:
             if not math.isfinite(value):
                 violations.append(f"El ángulo conocido '{label}' no es un número finito.")
     return violations
+
+
+def validate_chemistry_data(exercise_type: str, data: Any) -> list[str]:
+    violations = _non_finite(data)
+    if exercise_type == "density_tower":
+        layers = getattr(data, "layers", None) or []
+        if len(layers) < 2:
+            violations.append("La torre de densidades debe contener al menos 2 capas de líquidos.")
+    elif exercise_type == "lewis_to_3d_molecule":
+        atoms = getattr(data, "atoms", None) or []
+        if len(atoms) < 2:
+            violations.append("Una molécula debe contener al menos 2 átomos.")
+    elif exercise_type == "ph_scale_indicator":
+        samples = getattr(data, "samples", None) or []
+        if len(samples) < 1:
+            violations.append("La prueba de pH debe contener al menos una muestra analizada.")
+    return violations
