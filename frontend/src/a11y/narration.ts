@@ -119,6 +119,47 @@ export function describeExercise(type: string, d: Record<string, unknown>): stri
       return `Geometría analítica en el plano cartesiano${Array.isArray(d.point_a) && Array.isArray(d.point_b) ? ` entre los puntos A y B; la distancia es ${sayNum(n(d.distance))}` : ''}.`;
     case 'geometric_angles':
       return `Problema de ángulos: se busca ${String(d.unknown_variable ?? 'x')} aplicando ${String(d.theorem_applied ?? 'propiedades geométricas')}. El resultado es ${sayNum(n(d.solved_value_deg))} grados.`;
+    case 'density_tower': {
+      const rho = n(d.object_density_g_cm3, 1.0);
+      const obj = String(d.object_name ?? 'objeto');
+      return `Torre de densidades con probeta graduada. El ${obj} con densidad ${sayNum(rho)} gramos por centímetro cúbico se sumerge hasta equilibrar su empuje hidrostático.`;
+    }
+    case 'kinetic_states': {
+      const state = String(d.state ?? 'líquido');
+      const temp = n(d.temperature_celsius, 20);
+      return `Simulación de la teoría cinético-molecular en estado ${state} a ${sayNum(temp)} grados Celsius.`;
+    }
+    case 'candle_combustion': {
+      const t = n(d.extinction_time_seconds, 12);
+      const rise = n(d.water_rise_cm, 3.2);
+      return `Combustión de vela bajo vaso invertido. La llama se extingue en ${sayNum(t)} segundos al agotarse el oxígeno y el agua asciende ${sayNum(rise)} centímetros.`;
+    }
+    case 'solubility_saturation': {
+      const solute = String(d.solute_name ?? 'sal');
+      const sat = Boolean(d.is_saturated);
+      return `Solución de ${solute} en agua. Estado: ${sat ? 'saturada con formación de precipitado' : 'insaturada disuelta por completo'}.`;
+    }
+    case 'gas_reaction': {
+      const gas = String(d.gas_product_name ?? 'gas');
+      const mass = n(d.initial_mass_g, 150);
+      return `Reacción con desprendimiento de ${gas}. La masa total de ${sayNum(mass)} gramos se conserva en sistema cerrado.`;
+    }
+    case 'mixture_separation': {
+      const rf = n(d.rf_factor, 0.65);
+      return `Cromatografía en papel filtro. El pigmento asciende por capilaridad con factor de retención erre efe de ${sayNum(rf)}.`;
+    }
+    case 'lewis_to_3d_molecule': {
+      const name = String(d.molecule_name ?? 'Molécula');
+      const geom = String(d.geometry_name ?? 'tridimensional');
+      const ang = n(d.bond_angle_deg, 109.5);
+      return `${name}: geometría molecular ${geom} con ángulo de enlace de ${sayNum(ang)} grados según la teoría de repulsión de pares de electrones.`;
+    }
+    case 'ph_scale_indicator': {
+      const name = String(d.substance_name ?? 'muestra');
+      const ph = n(d.ph_value, 7);
+      const cl = String(d.classification ?? 'neutra');
+      return `Muestra de ${name}: pH medido de ${sayNum(ph)}, clasificada como ${cl}.`;
+    }
     default:
       return '';
   }
@@ -127,6 +168,11 @@ export function describeExercise(type: string, d: Record<string, unknown>): stri
 /** Unidades, símbolos y fórmulas → palabras. */
 export function humanize(text: string): string {
   return ` ${text} `
+    .replace(/g\/cm\^?3|g\/cm³/g, ' gramos por centímetro cúbico')
+    .replace(/g\/100\s*g/g, ' gramos por cada cien gramos de agua')
+    .replace(/\bCO2\b/g, 'dióxido de carbono')
+    .replace(/\bH2O\b/g, 'agua')
+    .replace(/\bO2\b/g, 'oxígeno')
     .replace(/–|−/g, '-')
     .replace(/m\/s\^?2|m\/s²/g, ' metros por segundo al cuadrado')
     .replace(/rad\/s/g, ' radianes por segundo')
