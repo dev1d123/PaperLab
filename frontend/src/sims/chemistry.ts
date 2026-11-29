@@ -379,6 +379,56 @@ function drawBurner(
   fc.glow(cx, topY - flameH * 0.25, flameH * 0.6, '#38BDF8', 0.9);
 }
 
+/** Cuerpo sumergido o flotante realista (corcho, metal o material neutro) */
+function drawCorkOrObject(
+  fc: FigureCanvas,
+  cx: number,
+  cy: number,
+  size: number,
+  name: string
+) {
+  const isCork = /corcho|cork/i.test(name);
+  const isMetal = /hierro|metal|tuerca|tornillo|acero|moneda/i.test(name);
+
+  const baseColor = isCork ? '#D97706' : isMetal ? '#64748B' : '#E2E8F0';
+  const lightColor = isCork ? '#FDE68A' : isMetal ? '#CBD5E1' : '#FFFFFF';
+  const shadowColor = isCork ? '#92400E' : isMetal ? '#334155' : '#94A3B8';
+
+  const w = size * 1.3;
+  const h = size * 0.75;
+
+  // Sombra suave proyectada bajo el cuerpo
+  fc.glow(cx, cy + h * 0.4, size * 0.7, shadowColor, 0.4);
+
+  // Cuerpo cilíndrico / bloque 3D
+  fc.polygon([
+    [cx - w * 0.45, cy - h * 0.3],
+    [cx + w * 0.45, cy - h * 0.3],
+    [cx + w * 0.42, cy + h * 0.4],
+    [cx - w * 0.42, cy + h * 0.4],
+  ], 'ink', 1.8, 'ink');
+  fc.glow(cx, cy, size * 0.8, baseColor, 0.65);
+
+  // Tapa superior elíptica
+  fc.polygon([
+    [cx - w * 0.45, cy - h * 0.3],
+    [cx, cy - h * 0.55],
+    [cx + w * 0.45, cy - h * 0.3],
+    [cx, cy - h * 0.1],
+  ], 'pencil', 1.2, 'hi');
+  fc.glow(cx, cy - h * 0.3, size * 0.6, lightColor, 0.5);
+
+  // Textura punteada de corcho
+  if (isCork) {
+    fc.circle(cx - w * 0.2, cy + 1, 1.2, 'pencil', 0.8);
+    fc.circle(cx + w * 0.18, cy + 3, 1.2, 'pencil', 0.8);
+    fc.circle(cx - w * 0.05, cy - 1, 1.0, 'pencil', 0.8);
+  }
+
+  // Nombre del objeto
+  fc.text(name, cx, cy + fc.u * 0.35, 0.72, 'ink', 'center');
+}
+
 // ==============================================================================
 // 1. Torre de Densidades (density_tower)
 // ==============================================================================
@@ -430,16 +480,15 @@ class DensityTowerSim implements FigureRuntime {
     // Probeta graduada realista con pie hexagonal
     drawGraduatedCylinder(fc, cx, botY, colW, colH);
 
-    const nLayers = Math.max(1, this.layers.length);
+    // 1. Capas ordenadas físicamente de menor a mayor densidad (superficie a fondo)
+    const sortedLayers = [...this.layers].sort((a, b) => a.density - b.density);
+    const nLayers = Math.max(1, sortedLayers.length);
     const layerH = colH / nLayers;
+    const objSize = Math.max(fc.u * 1.8, Math.min(fc.u * 2.8, Math.sqrt(v) * (fc.u * 0.35)));
 
-    let targetY = topY;
-    let settled = false;
-
-    // Dibujo de capas de fluidos con meniscos y ondas dinámicas
+    // 2. Dibujo de capas de fluidos de abajo hacia arriba para correcto solapamiento
     for (let i = nLayers - 1; i >= 0; i--) {
-      const l = this.layers[i];
-      const lyBot = topY + (i + 1) * layerH;
+      const l = sortedLayers[i];
       const curLiquidH = (nLayers - i) * layerH;
 
       drawFluidLiquid(fc, cx, botY, colW - 2, curLiquidH, l.color, {
@@ -451,28 +500,46 @@ class DensityTowerSim implements FigureRuntime {
         opacity: 0.65,
       });
 
-      // Etiqueta lateral con flecha
-      const labelY = lyBot - layerH * 0.5;
+      // Etiqueta lateral con flecha centrada en la capa i
+      const labelY = topY + i * layerH + layerH * 0.5;
       fc.text(`${l.name} (ρ = ${f(l.density)} g/cm³)`, cx + colW / 2 + 12, labelY + fc.u * 0.3, 0.75, 'ink');
       fc.arrow(cx + colW / 2 + 10, labelY, cx + colW / 2 - 4, labelY, 'pencil', 0.9);
+    }
 
-      if (!settled) {
-        if (rhoObj < l.density) {
-          targetY = lyBot - layerH * 0.85;
-          settled = true;
-        } else if (i === nLayers - 1) {
-          targetY = botY - fc.u * 1.5;
-          settled = true;
+    // 3. FÍSICA DE FLOTABILIDAD (Principio de Arquímedes exacto)
+    let targetY: number;
+
+    if (rhoObj < sortedLayers[0].density) {
+      // Caso 1: El objeto es MENOS denso que el líquido superior (ej. corcho 0.75 en aceite 0.92)
+      // Flota en la superficie libre superior (topY) con fracción sumergida proporcional
+      const fracSubmerged = Math.max(0.2, Math.min(0.88, rhoObj / sortedLayers[0].density));
+      targetY = topY + (fracSubmerged - 0.5) * (objSize * 0.8);
+    } else if (rhoObj >= sortedLayers[nLayers - 1].density) {
+      // Caso 3: El objeto es MÁS denso que todos los líquidos de la torre
+      // Se hunde hasta el fondo de la probeta
+      targetY = botY - objSize * 0.5 - 2;
+    } else {
+      // Caso 2: Se hunde en las capas livianas y flota en la interfase con la capa más densa
+      targetY = topY + layerH;
+      for (let i = 0; i < nLayers - 1; i++) {
+        const topL = sortedLayers[i];
+        const botL = sortedLayers[i + 1];
+        if (rhoObj >= topL.density && rhoObj < botL.density) {
+          // La interfase entre la capa i y la capa i+1 está en: topY + (i + 1) * layerH
+          const interfaceY = topY + (i + 1) * layerH;
+          const densitySpan = botL.density - topL.density;
+          const frac = densitySpan > 0 ? (rhoObj - topL.density) / densitySpan : 0.5;
+          targetY = interfaceY + (frac - 0.5) * (objSize * 0.6);
+          break;
         }
       }
     }
 
-    // Objeto sumergido / flotante: cuerpo 3D con textura de corcho que se mece en la interfase
-    const bobY = targetY + Math.sin(this.t * 3.5) * (fc.u * 0.18);
-    const objSize = Math.max(fc.u * 1.8, Math.min(fc.u * 2.8, Math.sqrt(v) * (fc.u * 0.35)));
+    // Objeto sumergido / flotante que se mece hidrostáticamente
+    const bobY = targetY + Math.sin(this.t * 3.5) * (fc.u * 0.16);
 
-    drawIceCube(fc, cx, bobY, objSize, Math.sin(this.t * 1.5) * 0.1, 0);
-    fc.text(this.objName, cx, bobY + fc.u * 0.3, 0.7, 'ink', 'center');
+    // Dibujo realista del cuerpo (con textura de corcho o material)
+    drawCorkOrObject(fc, cx, bobY, objSize, this.objName);
 
     // Telemetría
     fc.text(`Densidad objeto: ρ = ${f(rhoObj, 2)} g/cm³`, w * 0.05, topY - fc.u * 0.2, 0.85, 'ink');
@@ -493,7 +560,19 @@ class DensityTowerSim implements FigureRuntime {
     const m = this.values.mass as number;
     const v = this.values.vol as number;
     const rho = m / Math.max(0.1, v);
-    return `Objeto ρ = ${f(rho, 2)} g/cm³ flota sobre los líquidos más densos y se hunde bajo los menos densos.`;
+    const sorted = [...this.layers].sort((a, b) => a.density - b.density);
+    if (rho < sorted[0].density) {
+      return `ρ = ${f(rho, 2)} g/cm³ < ${f(sorted[0].density, 2)} g/cm³: el ${this.objName} flota en la superficie del ${sorted[0].name}.`;
+    }
+    if (rho >= sorted[sorted.length - 1].density) {
+      return `ρ = ${f(rho, 2)} g/cm³ ≥ ${f(sorted[sorted.length - 1].density, 2)} g/cm³: el ${this.objName} es más denso que todos los líquidos y se hunde al fondo.`;
+    }
+    for (let i = 0; i < sorted.length - 1; i++) {
+      if (rho >= sorted[i].density && rho < sorted[i + 1].density) {
+        return `ρ = ${f(rho, 2)} g/cm³: se hunde en ${sorted[i].name} pero flota sobre ${sorted[i + 1].name} (en la interfase).`;
+      }
+    }
+    return `Densidad objeto: ρ = ${f(rho, 2)} g/cm³.`;
   }
 }
 
@@ -1315,13 +1394,26 @@ export function chemistryPlan(exerciseType: string, d: Record<string, unknown>):
       const rho = m / v;
       const name = (d.object_name as string) || 'Objeto';
 
+      const sortedCheck = [...layers].sort((a, b) => a.density - b.density);
+      let resText = `El ${name} flota en la superficie del ${sortedCheck[0].name}`;
+      if (rho >= sortedCheck[sortedCheck.length - 1].density) {
+        resText = `El ${name} se hunde hasta el fondo de la probeta`;
+      } else {
+        for (let i = 0; i < sortedCheck.length - 1; i++) {
+          if (rho >= sortedCheck[i].density && rho < sortedCheck[i + 1].density) {
+            resText = `El ${name} se posa entre ${sortedCheck[i].name} y ${sortedCheck[i + 1].name}`;
+            break;
+          }
+        }
+      }
+
       return {
         ...base,
         summary: 'Torre de Densidades y Principio de Arquímedes',
         lines: [
           line('Densidad cuerpo', `ρ = m / V = ${f(m)} g / ${f(v)} cm³ = ${f(rho, 2)} g/cm³`),
           line('Principio', 'Líquidos más densos al fondo; flotabilidad según Arquímedes'),
-          line('Resultado', `El ${name} flota en la interfase de su densidad`, true),
+          line('Resultado', resText, true),
         ],
         figure: spec('Torre de densidades', 1.25, () => new DensityTowerSim(layers, name, m, v), 14),
       };
