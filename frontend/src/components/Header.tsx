@@ -21,7 +21,7 @@ const MODULE_LABEL: Record<string, { label: string; ink: string }> = {
   circuits: { label: 'Circuitos', ink: '#ffc81f' },
   flowcharts: { label: 'Algoritmos', ink: '#12a96e' },
   math: { label: 'Matemáticas', ink: '#ff4f9e' },
-  chemistry: { label: 'Química', ink: '#10b981' },
+  chemistry: { label: 'Química', ink: '#EA580C' },
 };
 
 export const Header: React.FC<HeaderProps> = ({

@@ -19,7 +19,7 @@ const INKS: Record<string, { bg: string; fg: string; soft: string; radius: strin
   circuits: { bg: '#ffc81f', fg: '#211a33', soft: '#ffe58a', radius: '6px 26px 22px 22px' },
   flowcharts: { bg: '#12a96e', fg: '#fffaf0', soft: '#9eeac6', radius: '22px 6px 26px 22px' },
   math: { bg: '#ff4f9e', fg: '#fffaf0', soft: '#ffb9da', radius: '26px 22px 6px 22px' },
-  chemistry: { bg: '#059669', fg: '#fffaf0', soft: '#6ee7b7', radius: '22px 22px 6px 26px' },
+  chemistry: { bg: '#EA580C', fg: '#fffaf0', soft: '#fdba74', radius: '22px 22px 6px 26px' },
 };
 const BLOBS = ['46% 54% 42% 58% / 52% 44% 56% 48%', '60% 40% 55% 45% / 45% 60% 40% 55%', '38% 62% 50% 50% / 60% 40% 60% 40%'];
 import { MissionCard } from '../game/GameUI';
@@ -88,8 +88,8 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ onSelectModule, 
       index: '05',
       title: 'Química Escolar',
       concept: 'Materia, densidad, combustión, gases y pH',
-      accent: '#059669',
-      darkAccent: '#10b981',
+      accent: '#EA580C',
+      darkAccent: '#F97316',
       icon: FlaskConical,
       exerciseCount: 8
     }
@@ -358,12 +358,12 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ onSelectModule, 
       </div>
 
       {/* Stickers de disciplina */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-10">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5 mb-10">
         {disciplines.map((d, idx) => {
           const isSelected = d.id === activeTab;
           const Icon = d.icon;
           const c = INKS[d.id];
-          const tilt = [-2.5, 1.8, -1.2, 2.4][idx];
+          const tilt = [-2.5, 1.8, -1.2, 2.4, -1.8][idx % 5];
           return (
             <button
               key={d.id}
