@@ -103,6 +103,22 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
   /** Ejemplo activo: su JSON sustituye al análisis de la IA (no gasta llamadas). */
   const [mockExample, setMockExample] = useState<Example | null>(null);
 
+  // Referencias para que el listener capture popstate lea el estado actualizado
+  const showExamplesRef = useRef(showExamples);
+  showExamplesRef.current = showExamples;
+  const showMissionsRef = useRef(false);
+  const phaseRef = useRef<Phase>('live');
+
+  const openExamples = () => {
+    window.history.pushState({ sub: 'examples' }, '', window.location.hash);
+    setShowExamples(true);
+  };
+
+  const openMissions = () => {
+    window.history.pushState({ sub: 'missions' }, '', window.location.hash);
+    setShowMissions(true);
+  };
+
   useEffect(() => () => trackerRef.current?.dispose(), []);
 
   // ---------------------------------------------------------------- tutor y misiones
@@ -115,6 +131,10 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
   const [showMissions, setShowMissions] = useState(false);
   const [stamp, setStamp] = useState<{ title: string; xp: number; measure?: string } | null>(null);
   const dockRef = useRef<HTMLDivElement | null>(null);
+
+  // Mantener actualizadas las referencias
+  showMissionsRef.current = showMissions;
+  phaseRef.current = phase;
 
   useEffect(() => {
     progress.setGreeted();
@@ -194,6 +214,34 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
     setSheetImage(null);
     setPhase('live');
   };
+
+  // Interceptar el botón Atrás del navegador/celular para navegación natural dentro de la vista AR
+  useEffect(() => {
+    const handlePopState = (e: PopStateEvent) => {
+      // 1. Si el panel de misiones está abierto, cerrarlo primero
+      if (showMissionsRef.current) {
+        e.stopImmediatePropagation();
+        setShowMissions(false);
+        return;
+      }
+      // 2. Si el cajón de ejemplos está abierto, cerrarlo
+      if (showExamplesRef.current) {
+        e.stopImmediatePropagation();
+        setShowExamples(false);
+        return;
+      }
+      // 3. Si está en modo simulación AR, salir de AR y volver a la cámara
+      if (phaseRef.current === 'ar') {
+        e.stopImmediatePropagation();
+        resetAr();
+        return;
+      }
+      // 4. Si está en 'live', permite que el evento suba a App.tsx para volver al menú
+    };
+
+    window.addEventListener('popstate', handlePopState, { capture: true });
+    return () => window.removeEventListener('popstate', handlePopState, { capture: true });
+  }, []);
 
   const handleToggleFacing = () => {
     audioJuice.playTap();
@@ -327,6 +375,9 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
             ? [{ x: 0, y: 1 - Math.min(0.45, 280 / host.clientHeight), w: Math.min(1, 430 / host.clientWidth), h: Math.min(0.45, 280 / host.clientHeight) }]
             : [],
         });
+        if (typeof window !== 'undefined') {
+          window.history.pushState({ sub: 'ar' }, '', window.location.hash);
+        }
         setPhase('ar');
       } else if (plan && media) {
         const box = result.bounding_boxes[0];
@@ -351,6 +402,9 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
           hologram: hasError,
           drawingBox: hint,
         });
+        if (typeof window !== 'undefined') {
+          window.history.pushState({ sub: 'ar' }, '', window.location.hash);
+        }
         setPhase('ar');
       } else {
         disposeTracker();
@@ -484,7 +538,11 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
           mindarProgress={compileProgress}
           onRescan={() => {
             audioJuice.playTap();
-            resetAr();
+            if (typeof window !== 'undefined' && window.history.state?.sub === 'ar') {
+              window.history.back();
+            } else {
+              resetAr();
+            }
           }}
           blockers={() => [dockRef.current]}
           autoNarrate={prog.settings.autoNarrate}
@@ -579,7 +637,7 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
               Reintentar cámara
             </button>
             <button
-              onClick={() => setShowExamples(true)}
+              onClick={openExamples}
               className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-telemetry text-xs cursor-pointer flex items-center gap-2"
             >
               <BookOpen className="w-4 h-4" />
@@ -594,7 +652,11 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
         <button
           onClick={() => {
             audioJuice.playPaperFlip();
-            onBack();
+            if (typeof window !== 'undefined' && window.history.length > 1) {
+              window.history.back();
+            } else {
+              onBack();
+            }
           }}
           className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-white shadow-lg backdrop-blur-md cursor-pointer"
         >
@@ -604,7 +666,7 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
 
         {activeMission ? (
           <button
-            onClick={() => setShowMissions(true)}
+            onClick={openMissions}
             className="flex items-center gap-2 min-w-0 max-w-[42vw] sm:max-w-sm px-3 py-1.5 rounded-xl bg-fuchsia-950/80 border border-fuchsia-400/60 text-white shadow-lg backdrop-blur-md cursor-pointer"
             title={`Misión activa: ${activeMission.brief}`}
             data-testid="active-mission-chip"
@@ -622,7 +684,17 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
         <div className="flex items-center gap-2">
           {examplesFor(moduleId, 1).length > 0 && (
             <button
-              onClick={() => setShowExamples((v) => !v)}
+              onClick={() => {
+                if (showExamples) {
+                  if (typeof window !== 'undefined' && window.history.state?.sub === 'examples') {
+                    window.history.back();
+                  } else {
+                    setShowExamples(false);
+                  }
+                } else {
+                  openExamples();
+                }
+              }}
               data-testid="open-examples"
               className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-slate-200 shadow-lg backdrop-blur-md cursor-pointer"
               title="Ejercicios de ejemplo (sin gastar análisis de IA)"
@@ -632,7 +704,7 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
             </button>
           )}
           <button
-            onClick={() => setShowMissions(true)}
+            onClick={openMissions}
             className="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-slate-200 shadow-lg backdrop-blur-md cursor-pointer"
             title="Misiones"
             aria-label="Abrir misiones"
@@ -697,7 +769,16 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
               <p className="font-heading font-bold text-sm">Ejercicios de ejemplo</p>
               <p className="text-[10px] font-telemetry text-slate-400">Foto y datos de prueba · no usa el analizador de IA</p>
             </div>
-            <button onClick={() => setShowExamples(false)} className="text-slate-400 hover:text-white cursor-pointer">
+            <button
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.history.state?.sub === 'examples') {
+                  window.history.back();
+                } else {
+                  setShowExamples(false);
+                }
+              }}
+              className="text-slate-400 hover:text-white cursor-pointer"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -777,10 +858,20 @@ export const ARCameraView: React.FC<ARCameraViewProps> = ({ moduleId, onBack }) 
       {showMissions && (
         <MissionPanel
           module={moduleId}
-          onClose={() => setShowMissions(false)}
+          onClose={() => {
+            if (typeof window !== 'undefined' && window.history.state?.sub === 'missions') {
+              window.history.back();
+            } else {
+              setShowMissions(false);
+            }
+          }}
           onStart={(m) => {
             progress.setActiveMission(m.id);
-            setShowMissions(false);
+            if (typeof window !== 'undefined' && window.history.state?.sub === 'missions') {
+              window.history.back();
+            } else {
+              setShowMissions(false);
+            }
           }}
           onDemo={handleMissionDemo}
         />
