@@ -13,7 +13,7 @@
 
 import type { SolutionPlan, SolutionLine } from '../ar/mathEngine';
 import { plainTextTokens } from '../ar/mathEngine';
-import type { FigureCanvas } from './figureCanvas';
+import { FigureCanvas, withAlpha } from './figureCanvas';
 import { fmtNum as f, num, type FigureRuntime, type FigureSpec, type Readout, type SimControl } from './types';
 
 const line = (title: string, text: string, answer = false): SolutionLine => ({
@@ -28,6 +28,356 @@ const spec = (title: string, aspect: number, create: () => FigureRuntime, minWid
   minWidthChars,
   create,
 });
+
+// ==============================================================================
+// HELPERS DE VIDRIERÍA Y FLUIDOS REALISTAS (NO CAJAS PLANAS)
+// ==============================================================================
+
+/** Vaso de precipitados con pico vertedor, graduación y esquinas redondeadas */
+function drawRealisticBeaker(
+  fc: FigureCanvas,
+  cx: number,
+  botY: number,
+  w: number,
+  h: number,
+  opts: { spout?: boolean; ticks?: number; label?: string } = {}
+) {
+  const { spout = true, ticks = 4, label } = opts;
+  const left = cx - w / 2;
+  const right = cx + w / 2;
+  const topY = botY - h;
+  const rCorner = Math.min(fc.u * 1.2, w * 0.12);
+
+  // Paredes y esquinas redondeadas del vaso
+  const pts: [number, number][] = [
+    [left - (spout ? fc.u * 0.7 : 0), topY - (spout ? fc.u * 0.35 : 0)],
+    [left, topY],
+    [left, botY - rCorner],
+    [left + rCorner, botY],
+    [right - rCorner, botY],
+    [right, botY - rCorner],
+    [right, topY],
+    [right + fc.u * 0.35, topY - fc.u * 0.25],
+  ];
+  fc.path(pts, 'ink', 1.8, false);
+  fc.hatch(left - 4, botY, right + 4, botY, 1);
+
+  // Ticks de graduación en ml
+  if (ticks > 0) {
+    for (let i = 1; i <= ticks; i++) {
+      const ty = botY - (h / (ticks + 1)) * i;
+      const tickLen = i % 2 === 0 ? fc.u * 0.8 : fc.u * 0.5;
+      fc.line(left + 2, ty, left + 2 + tickLen, ty, 'pencil', 1.0);
+      if (i % 2 === 0) {
+        fc.text(`${i * 50}`, left + tickLen + fc.u * 0.4, ty + fc.u * 0.3, 0.65, 'pencil');
+      }
+    }
+  }
+
+  // Reflejo suave de luz en el borde del vidrio
+  fc.lightPath([[right - 4, topY + 10], [right - 4, botY - 12]], '#FFFFFF', 1.8, 0.35);
+
+  if (label) {
+    fc.text(label, right + 6, topY + fc.u * 1.4, 0.75, 'ink');
+  }
+}
+
+/** Probeta graduada estilizada con pie hexagonal y cuello esbelto */
+function drawGraduatedCylinder(
+  fc: FigureCanvas,
+  cx: number,
+  botY: number,
+  w: number,
+  h: number
+) {
+  const left = cx - w / 2;
+  const right = cx + w / 2;
+  const topY = botY - h;
+
+  fc.line(left, topY, left, botY, 'ink', 1.8);
+  fc.line(right, topY, right, botY, 'ink', 1.8);
+  fc.path([[left - fc.u * 0.6, topY - fc.u * 0.3], [left, topY]], 'ink', 1.8);
+  fc.path([[right, topY], [right + fc.u * 0.3, topY - fc.u * 0.2]], 'ink', 1.8);
+
+  // Base hexagonal estable
+  const baseW = w * 1.5;
+  fc.polygon([
+    [cx - baseW / 2, botY + fc.u * 0.6],
+    [cx - w / 2, botY],
+    [cx + w / 2, botY],
+    [cx + baseW / 2, botY + fc.u * 0.6],
+  ], 'ink', 1.8, 'pencil');
+  fc.hatch(cx - baseW / 2 - 4, botY + fc.u * 0.6, cx + baseW / 2 + 4, botY + fc.u * 0.6, 1);
+
+  // Graduaciones a lo largo del tubo
+  for (let i = 1; i <= 8; i++) {
+    const ty = botY - (h / 9) * i;
+    const len = i % 2 === 0 ? fc.u * 0.7 : fc.u * 0.4;
+    fc.line(left + 2, ty, left + 2 + len, ty, 'pencil', 0.9);
+  }
+  fc.lightPath([[right - 3, topY + 12], [right - 3, botY - 4]], '#FFFFFF', 1.5, 0.3);
+}
+
+/** Matraz Erlenmeyer cónico con cuello cilíndrico */
+function drawErlenmeyerFlask(
+  fc: FigureCanvas,
+  cx: number,
+  botY: number,
+  wBase: number,
+  h: number
+) {
+  const neckW = wBase * 0.32;
+  const neckH = h * 0.35;
+  const topY = botY - h;
+  const neckBotY = topY + neckH;
+  const rCorner = fc.u * 1.2;
+
+  // Boca del matraz
+  fc.line(cx - neckW / 2 - fc.u * 0.3, topY, cx + neckW / 2 + fc.u * 0.3, topY, 'ink', 2.0);
+  fc.line(cx - neckW / 2, topY, cx - neckW / 2, neckBotY, 'ink', 1.8);
+  fc.line(cx + neckW / 2, topY, cx + neckW / 2, neckBotY, 'ink', 1.8);
+
+  const pts: [number, number][] = [
+    [cx - neckW / 2, neckBotY],
+    [cx - wBase / 2, botY - rCorner],
+    [cx - wBase / 2 + rCorner, botY],
+    [cx + wBase / 2 - rCorner, botY],
+    [cx + wBase / 2, botY - rCorner],
+    [cx + neckW / 2, neckBotY],
+  ];
+  fc.path(pts, 'ink', 1.8, false);
+  fc.hatch(cx - wBase / 2 - 4, botY, cx + wBase / 2 + 4, botY, 1);
+
+  for (let i = 1; i <= 3; i++) {
+    const frac = i / 4;
+    const ty = botY - (h - neckH) * frac;
+    const curW = neckW + (wBase - neckW) * (1 - frac);
+    fc.line(cx - curW * 0.45, ty, cx - curW * 0.3, ty, 'pencil', 1.0);
+  }
+  fc.lightPath([[cx + wBase * 0.44, botY - rCorner], [cx + neckW * 0.44, neckBotY]], '#FFFFFF', 1.8, 0.35);
+}
+
+/** Dibuja un líquido fluido realista con ondas dinámicas, menisco cóncavo, gradiente y burbujas */
+function drawFluidLiquid(
+  fc: FigureCanvas,
+  cx: number,
+  botY: number,
+  w: number,
+  liquidH: number,
+  color: string,
+  opts: {
+    time?: number;
+    waveAmp?: number;
+    meniscus?: boolean;
+    bubbles?: boolean;
+    bubbleCount?: number;
+    temp?: number;
+    opacity?: number;
+  } = {}
+) {
+  if (liquidH <= 1) return;
+  const {
+    time = 0,
+    waveAmp = 3.2,
+    meniscus = true,
+    bubbles = false,
+    bubbleCount = 8,
+    temp = 20,
+    opacity = 0.6,
+  } = opts;
+
+  const left = cx - w / 2 + 2;
+  const right = cx + w / 2 - 2;
+  const topY = botY - liquidH;
+  const rCorner = Math.min(fc.u * 1.0, w * 0.1);
+
+  // Cálculo de la superficie ondulada con menisco cóncavo
+  const surfacePts: [number, number][] = [];
+  const steps = 18;
+  for (let i = 0; i <= steps; i++) {
+    const frac = i / steps;
+    const px = left + frac * (right - left);
+    const wave = Math.sin(time * 3.4 + frac * Math.PI * 3) * waveAmp;
+    const meniscusLift = meniscus ? (Math.pow(2 * (frac - 0.5), 4) * (fc.u * 0.35)) : 0;
+    const py = topY + wave - meniscusLift;
+    surfacePts.push([px, py]);
+  }
+
+  const bodyPts: [number, number][] = [
+    ...surfacePts,
+    [right, botY - rCorner],
+    [right - rCorner, botY - 1],
+    [left + rCorner, botY - 1],
+    [left, botY - rCorner],
+  ];
+
+  fc.polygon(bodyPts, 'pencil', 0.8, 'hi');
+
+  const l = fc.lctx;
+  l.save();
+  const grad = l.createLinearGradient(cx, topY, cx, botY);
+  grad.addColorStop(0, withAlpha(color, opacity * 0.4));
+  grad.addColorStop(0.5, withAlpha(color, opacity * 0.65));
+  grad.addColorStop(1, withAlpha(color, opacity * 0.9));
+  l.fillStyle = grad;
+  l.beginPath();
+  l.moveTo(bodyPts[0][0], bodyPts[0][1]);
+  for (let i = 1; i < bodyPts.length; i++) l.lineTo(bodyPts[i][0], bodyPts[i][1]);
+  l.closePath();
+  l.fill();
+
+  l.strokeStyle = withAlpha('#FFFFFF', 0.7);
+  l.lineWidth = 2.0;
+  l.beginPath();
+  l.moveTo(surfacePts[0][0], surfacePts[0][1]);
+  for (let i = 1; i < surfacePts.length; i++) l.lineTo(surfacePts[i][0], surfacePts[i][1]);
+  l.stroke();
+  l.restore();
+
+  if (bubbles) {
+    for (let i = 0; i < bubbleCount; i++) {
+      const bFrac = ((time * 0.4 + i * (1 / bubbleCount)) % 1);
+      const bx = left + (0.15 + (i * 0.73) % 0.7) * (right - left) + Math.sin(time * 4 + i) * (fc.u * 0.2);
+      const by = botY - bFrac * liquidH * 0.92;
+      const bRad = fc.u * (0.12 + (i % 3) * 0.08);
+      fc.circle(bx, by, bRad * 2, 'ink', 0.8);
+      fc.glow(bx, by, bRad * 1.8, '#FFFFFF', 0.5);
+    }
+  }
+
+  if (temp > 65) {
+    const steamAlpha = Math.min(0.8, (temp - 65) / 35);
+    for (let i = 0; i < 4; i++) {
+      const sFrac = ((time * 0.5 + i * 0.25) % 1);
+      const sx = cx + (i - 1.5) * (w * 0.2) + Math.sin(time * 3 + i) * (fc.u * 0.4);
+      const sy = topY - sFrac * (fc.u * 3.5);
+      fc.glow(sx, sy, fc.u * (0.8 + sFrac * 1.2), '#E2E8F0', steamAlpha * (1 - sFrac) * 0.45);
+    }
+  }
+}
+
+/** Dibuja un cubo de hielo 3D translúcido con facetas, reflejos y derretimiento */
+function drawIceCube(
+  fc: FigureCanvas,
+  cx: number,
+  cy: number,
+  size: number,
+  rotAngle = 0,
+  melt = 0
+) {
+  const s = size * Math.max(0.15, 1 - melt * 0.85);
+  if (s < 2) return;
+
+  const cos = Math.cos(rotAngle);
+  const sin = Math.sin(rotAngle);
+  const rot = (x: number, y: number): [number, number] => [
+    cx + x * cos - y * sin,
+    cy + x * sin + y * cos,
+  ];
+
+  const hs = s * 0.5;
+  const isoY = s * 0.3;
+
+  const pCenter = rot(0, 0);
+  const pTop = rot(0, -hs - isoY);
+  const pTopR = rot(hs, -isoY);
+  const pTopL = rot(-hs, -isoY);
+  const pBot = rot(0, hs + isoY);
+  const pBotR = rot(hs, isoY);
+  const pBotL = rot(-hs, isoY);
+
+  fc.polygon([pCenter, pTopR, pTop, pTopL], 'pencil', 1.0, 'hi');
+  fc.polygon([pCenter, pTopL, pBotL, pBot], 'pencil', 1.0, 'hi');
+  fc.polygon([pCenter, pBot, pBotR, pTopR], 'pencil', 1.0);
+
+  const l = fc.lctx;
+  l.save();
+  l.fillStyle = withAlpha('#BAE6FD', 0.45 * (1 - melt * 0.3));
+  l.beginPath();
+  l.moveTo(pTop[0], pTop[1]);
+  l.lineTo(pTopR[0], pTopR[1]);
+  l.lineTo(pBotR[0], pBotR[1]);
+  l.lineTo(pBot[0], pBot[1]);
+  l.lineTo(pBotL[0], pBotL[1]);
+  l.lineTo(pTopL[0], pTopL[1]);
+  l.closePath();
+  l.fill();
+
+  l.strokeStyle = withAlpha('#FFFFFF', 0.85);
+  l.lineWidth = 1.6;
+  l.beginPath();
+  l.moveTo(pCenter[0], pCenter[1]);
+  l.lineTo(pTop[0], pTop[1]);
+  l.moveTo(pCenter[0], pCenter[1]);
+  l.lineTo(pBotL[0], pBotL[1]);
+  l.moveTo(pCenter[0], pCenter[1]);
+  l.lineTo(pBotR[0], pBotR[1]);
+  l.stroke();
+  l.restore();
+
+  if (melt > 0.1 && melt < 0.9) {
+    fc.circle(cx + hs * 0.8, cy + hs * 0.8, fc.u * 0.15, 'ink', 0.8);
+  }
+}
+
+/** Dibuja un montículo orgánico de cristales de precipitado en el fondo */
+function drawPrecipitatePile(
+  fc: FigureCanvas,
+  cx: number,
+  botY: number,
+  w: number,
+  mass: number
+) {
+  if (mass <= 0) return;
+  const hMax = Math.min(fc.u * 2.2, (mass / 35) * (fc.u * 2.2));
+  const halfW = w * 0.45;
+
+  const pts: [number, number][] = [
+    [cx - halfW, botY - 1],
+    [cx - halfW * 0.6, botY - hMax * 0.7],
+    [cx - halfW * 0.2, botY - hMax * 0.95],
+    [cx + halfW * 0.15, botY - hMax],
+    [cx + halfW * 0.55, botY - hMax * 0.65],
+    [cx + halfW, botY - 1],
+  ];
+  fc.polygon(pts, 'ink', 1.2, 'ink');
+
+  const crystals = Math.min(18, Math.floor(mass * 0.6));
+  for (let i = 0; i < crystals; i++) {
+    const px = cx - halfW * 0.8 + (i / crystals) * (halfW * 1.6);
+    const py = botY - Math.sin((i / crystals) * Math.PI) * hMax * 0.9 + (i % 3) * 2;
+    fc.circle(px, py, fc.u * 0.2, 'pencil', 0.8);
+    fc.glow(px, py, fc.u * 0.35, '#FFFFFF', 0.7);
+  }
+}
+
+/** Dibuja un mechero Bunsen con llama realista oscilante */
+function drawBurner(
+  fc: FigureCanvas,
+  cx: number,
+  topY: number,
+  intensity: number,
+  time: number
+) {
+  if (intensity <= 0) return;
+  const flameH = fc.u * (1.2 + intensity * 1.8);
+  const flicker = Math.sin(time * 16) * (fc.u * 0.15) + Math.cos(time * 24) * (fc.u * 0.08);
+
+  fc.line(cx - fc.u * 0.4, topY + fc.u * 1.5, cx + fc.u * 0.4, topY + fc.u * 1.5, 'ink', 2);
+  fc.rect(cx - fc.u * 0.25, topY + fc.u * 0.4, fc.u * 0.5, fc.u * 1.1, 'ink', 1.5);
+
+  const tipX = cx + flicker;
+  const tipY = topY - flameH;
+  const baseLeft: [number, number] = [cx - fc.u * 0.35, topY + fc.u * 0.3];
+  const baseRight: [number, number] = [cx + fc.u * 0.35, topY + fc.u * 0.3];
+
+  fc.path([baseLeft, [tipX, tipY], baseRight], 'pencil', 1.2);
+  fc.glow(tipX, topY - flameH * 0.5, flameH * 1.4, '#F59E0B', 0.75);
+
+  const innerTipY = topY - flameH * 0.45;
+  fc.path([baseLeft, [cx + flicker * 0.5, innerTipY], baseRight], 'pencil', 1.0);
+  fc.glow(cx, topY - flameH * 0.25, flameH * 0.6, '#38BDF8', 0.9);
+}
 
 // ==============================================================================
 // 1. Torre de Densidades (density_tower)
@@ -71,17 +421,14 @@ class DensityTowerSim implements FigureRuntime {
 
     const w = fc.w;
     const h = fc.h;
-    const cx = w * 0.45;
-    const colW = w * 0.38;
+    const cx = w * 0.42;
+    const colW = w * 0.32;
     const topY = h * 0.12;
     const botY = h * 0.88;
     const colH = botY - topY;
 
-    // Tubo/Probeta
-    fc.line(cx - colW / 2, topY, cx - colW / 2, botY, 'ink', 1.8);
-    fc.line(cx + colW / 2, topY, cx + colW / 2, botY, 'ink', 1.8);
-    fc.line(cx - colW / 2, botY, cx + colW / 2, botY, 'ink', 2.2);
-    fc.hatch(cx - colW / 2 - 10, botY, cx + colW / 2 + 10, botY, 1);
+    // Probeta graduada realista con pie hexagonal
+    drawGraduatedCylinder(fc, cx, botY, colW, colH);
 
     const nLayers = Math.max(1, this.layers.length);
     const layerH = colH / nLayers;
@@ -89,30 +436,43 @@ class DensityTowerSim implements FigureRuntime {
     let targetY = topY;
     let settled = false;
 
-    for (let i = 0; i < nLayers; i++) {
-      const ly = topY + i * layerH;
+    // Dibujo de capas de fluidos con meniscos y ondas dinámicas
+    for (let i = nLayers - 1; i >= 0; i--) {
       const l = this.layers[i];
-      fc.rect(cx - colW / 2 + 2, ly, colW - 4, layerH, 'pencil', 0.8, 'hi');
-      fc.line(cx - colW / 2, ly + layerH, cx + colW / 2, ly + layerH, 'ink', 0.8, true);
-      fc.text(`${l.name} (${f(l.density)} g/cm³)`, cx + colW / 2 + 8, ly + layerH * 0.55, 0.75, 'ink');
+      const lyBot = topY + (i + 1) * layerH;
+      const curLiquidH = (nLayers - i) * layerH;
+
+      drawFluidLiquid(fc, cx, botY, colW - 2, curLiquidH, l.color, {
+        time: this.t,
+        waveAmp: 1.8 + i * 0.4,
+        meniscus: true,
+        bubbles: i === 1,
+        bubbleCount: 5,
+        opacity: 0.65,
+      });
+
+      // Etiqueta lateral con flecha
+      const labelY = lyBot - layerH * 0.5;
+      fc.text(`${l.name} (ρ = ${f(l.density)} g/cm³)`, cx + colW / 2 + 12, labelY + fc.u * 0.3, 0.75, 'ink');
+      fc.arrow(cx + colW / 2 + 10, labelY, cx + colW / 2 - 4, labelY, 'pencil', 0.9);
 
       if (!settled) {
         if (rhoObj < l.density) {
-          targetY = ly + layerH * 0.4;
+          targetY = lyBot - layerH * 0.85;
           settled = true;
         } else if (i === nLayers - 1) {
-          targetY = botY - fc.u * 1.2;
+          targetY = botY - fc.u * 1.5;
           settled = true;
         }
       }
     }
 
-    // Objeto sumergido
-    const bobY = targetY + Math.sin(this.t * 3) * (fc.u * 0.12);
-    const objR = Math.max(fc.u * 0.8, Math.min(fc.u * 1.5, Math.sqrt(v) * (fc.u * 0.18)));
-    fc.circle(cx, bobY, objR * 2, 'ink', 1.5, 'solid');
-    fc.glow(cx, bobY, objR * 1.6, '#38BDF8', 0.5);
-    fc.text(this.objName, cx, bobY + fc.u * 0.25, 0.7, 'pencil', 'center');
+    // Objeto sumergido / flotante: cuerpo 3D con textura de corcho que se mece en la interfase
+    const bobY = targetY + Math.sin(this.t * 3.5) * (fc.u * 0.18);
+    const objSize = Math.max(fc.u * 1.8, Math.min(fc.u * 2.8, Math.sqrt(v) * (fc.u * 0.35)));
+
+    drawIceCube(fc, cx, bobY, objSize, Math.sin(this.t * 1.5) * 0.1, 0);
+    fc.text(this.objName, cx, bobY + fc.u * 0.3, 0.7, 'ink', 'center');
 
     // Telemetría
     fc.text(`Densidad objeto: ρ = ${f(rhoObj, 2)} g/cm³`, w * 0.05, topY - fc.u * 0.2, 0.85, 'ink');
@@ -152,12 +512,12 @@ class KineticStatesSim implements FigureRuntime {
     this.controls = [
       { id: 'temp', kind: 'slider', label: 'Temperatura (°C)', min: -30, max: 130, step: 5, unit: '°C' },
     ];
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 28; i++) {
       this.particles.push({
-        x: 0.1 + (i % 6) * 0.14,
-        y: 0.3 + Math.floor(i / 6) * 0.12,
-        vx: (Math.random() - 0.5) * 0.6,
-        vy: (Math.random() - 0.5) * 0.6,
+        x: 0.15 + (i % 5) * 0.16,
+        y: 0.2 + Math.floor(i / 5) * 0.14,
+        vx: (Math.random() - 0.5) * 0.7,
+        vy: (Math.random() - 0.5) * 0.7,
       });
     }
   }
@@ -169,18 +529,17 @@ class KineticStatesSim implements FigureRuntime {
   update(dt: number) {
     this.t += dt;
     const temp = this.values.temp as number;
-    const speedScale = temp <= 0 ? 0.05 : temp >= 100 ? 1.8 : 0.6 + (temp / 100) * 0.6;
+    const speedScale = temp <= 0 ? 0.05 : temp >= 100 ? 2.2 : 0.6 + (temp / 100) * 0.8;
 
     for (const p of this.particles) {
       if (temp <= 0) {
-        // Sólido: vibración en su celda fija
         p.vx = (Math.random() - 0.5) * 0.08;
         p.vy = (Math.random() - 0.5) * 0.08;
       } else {
         p.x += p.vx * dt * speedScale;
         p.y += p.vy * dt * speedScale;
-        if (p.x < 0.05 || p.x > 0.95) p.vx *= -1;
-        if (p.y < 0.15 || p.y > 0.9) p.vy *= -1;
+        if (p.x < 0.1 || p.x > 0.9) p.vx *= -1;
+        if (p.y < 0.1 || p.y > 0.9) p.vy *= -1;
       }
     }
   }
@@ -188,30 +547,109 @@ class KineticStatesSim implements FigureRuntime {
   draw(fc: FigureCanvas) {
     const temp = this.values.temp as number;
     const state = temp <= 0 ? 'SÓLIDO (Hielo)' : temp >= 100 ? 'GAS (Vapor)' : 'LÍQUIDO (Agua)';
-    const color = temp <= 0 ? '#38BDF8' : temp >= 100 ? '#F97316' : '#3B82F6';
-
     const w = fc.w;
     const h = fc.h;
-    const bx = w * 0.1;
-    const by = h * 0.18;
-    const bw = w * 0.8;
-    const bh = h * 0.72;
 
-    // Recipiente
-    fc.rect(bx, by, bw, bh, 'ink', 1.8);
-    fc.hatch(bx - 10, by + bh, bx + bw + 10, by + bh, 1);
+    // -------------------------------------------------------------
+    // LADO IZQUIERDO: VISTA MACROSCÓPICA (VASO REAL + MECHERO + HIELO/AGUA)
+    // -------------------------------------------------------------
+    const leftCx = w * 0.32;
+    const beakerW = w * 0.34;
+    const beakerH = h * 0.48;
+    const botY = h * 0.78;
 
-    // Partículas
-    const pr = fc.u * (temp <= 0 ? 0.5 : temp >= 100 ? 0.35 : 0.45);
-    for (const p of this.particles) {
-      const px = bx + p.x * bw;
-      const py = by + p.y * bh;
-      fc.circle(px, py, pr * 2, 'ink', 1.2, 'solid');
-      fc.glow(px, py, pr * 1.5, color, 0.4);
+    // Vaso de laboratorio graduado
+    drawRealisticBeaker(fc, leftCx, botY, beakerW, beakerH, { spout: true, ticks: 3, label: 'H₂O' });
+
+    // Mechero Bunsen debajo si la temperatura supera los 15 °C
+    if (temp > 15) {
+      const burnerIntensity = Math.min(1.0, (temp - 15) / 90);
+      drawBurner(fc, leftCx, botY + 2, burnerIntensity, this.t);
     }
 
-    // Cabecera de estado
-    fc.text(`${state}  ·  T = ${f(temp)} °C`, w * 0.5, by - fc.u * 0.3, 0.9, 'pencil', 'center');
+    // Termómetro digital sumergido en el vaso
+    const thermoX = leftCx + beakerW * 0.32;
+    fc.line(thermoX, botY - beakerH * 1.15, thermoX, botY - fc.u * 0.6, 'ink', 2.0);
+    fc.circle(thermoX, botY - fc.u * 0.6, fc.u * 0.6, 'pencil', 1.0, 'solid');
+    fc.text(`${f(temp)}°C`, thermoX, botY - beakerH * 1.25, 0.75, 'pencil', 'center');
+
+    if (temp <= 0) {
+      // ESTADO SÓLIDO: 3 cubos de hielo 3D traslúcidos con facetas y escarcha
+      const cubeSize = fc.u * 2.3;
+      drawIceCube(fc, leftCx - beakerW * 0.2, botY - fc.u * 1.4, cubeSize, 0.12, 0);
+      drawIceCube(fc, leftCx + beakerW * 0.18, botY - fc.u * 1.5, cubeSize * 0.95, -0.22, 0);
+      drawIceCube(fc, leftCx, botY - fc.u * 2.8, cubeSize * 0.88, 0.35, 0);
+
+      // Brillo frío ambiental
+      fc.glow(leftCx, botY - fc.u * 1.8, beakerW * 0.45, '#38BDF8', 0.4);
+      fc.text('Cubos de hielo cristalino', leftCx, botY + fc.u * 1.8, 0.75, 'pencil', 'center');
+    } else {
+      // ESTADO LÍQUIDO / TRANSICIÓN: el hielo se derrite y el agua fluye
+      const melt = Math.min(1.0, temp / 65);
+      const waterH = beakerH * (0.35 + (1 - melt) * 0.12 + Math.min(0.12, (temp / 100) * 0.1));
+
+      // Líquido con olas vivas, menisco cóncavo y burbujas
+      drawFluidLiquid(fc, leftCx, botY, beakerW - 4, waterH, temp > 80 ? '#0284C7' : '#38BDF8', {
+        time: this.t,
+        waveAmp: temp >= 100 ? 5.0 : 2.5,
+        meniscus: true,
+        bubbles: temp > 40,
+        bubbleCount: temp >= 100 ? 18 : 6,
+        temp,
+        opacity: 0.65,
+      });
+
+      // Cubitos de hielo flotando y derritiéndose según Archimedes mientras T < 65 °C
+      if (melt < 1.0) {
+        const remainingSize = fc.u * 2.1 * (1 - melt * 0.8);
+        const floatY = botY - waterH + Math.sin(this.t * 3.4) * (fc.u * 0.15) + (fc.u * 0.2);
+        drawIceCube(fc, leftCx - beakerW * 0.15, floatY, remainingSize, Math.sin(this.t * 2) * 0.15, melt);
+        drawIceCube(fc, leftCx + beakerW * 0.16, floatY + 4, remainingSize * 0.85, -0.2, melt);
+      }
+
+      // Si está en ebullición (>100 °C), columnas de vapor ascendiendo
+      if (temp >= 100) {
+        for (let s = 0; s < 5; s++) {
+          const steamPhase = ((this.t * 0.7 + s * 0.2) % 1);
+          const sx = leftCx + (s - 2) * (beakerW * 0.18) + Math.sin(this.t * 4 + s) * (fc.u * 0.5);
+          const sy = botY - waterH - steamPhase * (h * 0.35);
+          fc.glow(sx, sy, fc.u * (1.2 + steamPhase * 1.8), '#E2E8F0', (1 - steamPhase) * 0.7);
+        }
+      }
+    }
+
+    // -------------------------------------------------------------
+    // LADO DERECHO: MICROSCOPIO MOLECULAR (LUPA ×10⁷)
+    // -------------------------------------------------------------
+    const zoomCx = w * 0.75;
+    const zoomCy = h * 0.48;
+    const zoomR = Math.min(w * 0.2, h * 0.28);
+
+    // Marco de lupa circular
+    fc.circle(zoomCx, zoomCy, zoomR * 2, 'ink', 2.0);
+    fc.circle(zoomCx, zoomCy, zoomR * 2 + 8, 'pencil', 1.0);
+    // Mango de la lupa
+    fc.line(zoomCx + zoomR * 0.7, zoomCy + zoomR * 0.7, zoomCx + zoomR * 1.3, zoomCy + zoomR * 1.3, 'ink', 3.5);
+
+    fc.text('Lupa Molecular (×10⁷)', zoomCx, zoomCy - zoomR - fc.u * 0.6, 0.8, 'pencil', 'center');
+
+    // Fondo y reflejo del cristal de la lupa
+    fc.glow(zoomCx, zoomCy, zoomR * 0.85, temp <= 0 ? '#38BDF8' : temp >= 100 ? '#F97316' : '#3B82F6', 0.25);
+
+    // Partículas moleculares
+    const pr = fc.u * (temp <= 0 ? 0.38 : temp >= 100 ? 0.28 : 0.35);
+    for (const p of this.particles) {
+      const px = zoomCx - zoomR * 0.7 + p.x * (zoomR * 1.4);
+      const py = zoomCy - zoomR * 0.7 + p.y * (zoomR * 1.4);
+      // Evitar que salgan del círculo de la lupa
+      if (Math.hypot(px - zoomCx, py - zoomCy) < zoomR * 0.9) {
+        fc.circle(px, py, pr * 2, 'ink', 1.2, 'solid');
+        fc.glow(px, py, pr * 1.4, temp <= 0 ? '#BAE6FD' : '#FDE047', 0.6);
+      }
+    }
+
+    // Cabecera superior
+    fc.text(`${state}  ·  T = ${f(temp)} °C`, w * 0.5, h * 0.08, 0.95, 'ink', 'center');
   }
 
   readouts(): Readout[] {
@@ -268,46 +706,83 @@ class CandleCombustionSim implements FigureRuntime {
 
     const progress = Math.min(1, this.t / this.maxT);
     const o2Remaining = Math.max(0, 21 * (1 - progress));
-    const waterRise = progress * (h * 0.16);
+    const waterRise = progress * (h * 0.18);
     const isLit = progress < 0.98;
 
-    // Plato con agua
-    fc.line(cx - w * 0.35, botY, cx + w * 0.35, botY, 'ink', 2.0);
-    fc.rect(cx - w * 0.32, botY - h * 0.05, w * 0.64, h * 0.05, 'pencil', 0.8, 'hi');
+    // Plato de vidrio hondo con agua
+    const dishW = w * 0.72;
+    const dishH = h * 0.08;
+    const dishPts: [number, number][] = [
+      [cx - dishW / 2, botY - dishH],
+      [cx - dishW * 0.42, botY],
+      [cx + dishW * 0.42, botY],
+      [cx + dishW / 2, botY - dishH],
+    ];
+    fc.path(dishPts, 'ink', 2.0);
+    fc.hatch(cx - dishW * 0.45, botY, cx + dishW * 0.45, botY, 1);
+    drawFluidLiquid(fc, cx, botY, dishW * 0.8, dishH * 0.75, '#38BDF8', {
+      time: this.t,
+      waveAmp: 1.2,
+      meniscus: true,
+      opacity: 0.5,
+    });
 
-    // Vaso invertido
-    const jarW = w * 0.42;
+    // Vaso / campana invertida de vidrio con domo redondeado
+    const jarW = w * 0.38;
     const jarTop = h * 0.22;
-    fc.line(cx - jarW / 2, botY, cx - jarW / 2, jarTop, 'ink', 1.8);
-    fc.line(cx + jarW / 2, botY, cx + jarW / 2, jarTop, 'ink', 1.8);
-    fc.arc(cx, jarTop, jarW / 2, Math.PI, 2 * Math.PI, 'ink', 1.8);
+    fc.line(cx - jarW / 2, botY - 2, cx - jarW / 2, jarTop + jarW * 0.25, 'ink', 1.8);
+    fc.line(cx + jarW / 2, botY - 2, cx + jarW / 2, jarTop + jarW * 0.25, 'ink', 1.8);
+    fc.arc(cx, jarTop + jarW * 0.25, jarW / 2, Math.PI, 2 * Math.PI, 'ink', 1.8);
 
-    // Agua que asciende dentro del vaso
+    // Graduaciones en la pared del vaso invertido
+    for (let i = 1; i <= 4; i++) {
+      const ty = botY - (h * 0.38 / 5) * i;
+      fc.line(cx + jarW / 2 - fc.u * 0.6, ty, cx + jarW / 2 - 2, ty, 'pencil', 0.9);
+    }
+    fc.lightPath([[cx + jarW * 0.45, botY - 8], [cx + jarW * 0.45, jarTop + jarW * 0.3]], '#FFFFFF', 1.6, 0.35);
+
+    // Columna de agua que asciende dentro del vaso por vacío parcial y contracción de gases
     if (waterRise > 2) {
-      fc.rect(cx - jarW / 2 + 2, botY - waterRise, jarW - 4, waterRise, 'pencil', 0.8, 'hi');
-      fc.glow(cx, botY - waterRise / 2, jarW * 0.35, '#38BDF8', 0.4);
+      drawFluidLiquid(fc, cx, botY, jarW - 4, waterRise, '#38BDF8', {
+        time: this.t,
+        waveAmp: 1.5,
+        meniscus: true,
+        bubbles: isLit,
+        bubbleCount: 5,
+        opacity: 0.65,
+      });
     }
 
-    // Vela
-    const candleW = fc.u * 1.4;
-    const candleH = h * 0.28;
+    // Vela con cuerpo de cera y mecha
+    const candleW = fc.u * 1.5;
+    const candleH = h * 0.26;
     fc.rect(cx - candleW / 2, botY - candleH, candleW, candleH, 'ink', 1.4);
-    fc.line(cx, botY - candleH, cx, botY - candleH - fc.u * 0.4, 'ink', 1.5);
+    // Gotitas de cera fundida
+    fc.circle(cx - candleW * 0.35, botY - candleH * 0.6, fc.u * 0.2, 'pencil', 0.8);
+    fc.line(cx, botY - candleH, cx, botY - candleH - fc.u * 0.45, 'ink', 1.6);
 
     // Llama viva o apagada
     if (isLit) {
       const flicker = Math.sin(this.t * 18) * (fc.u * 0.12);
+      const flameH = fc.u * (1.2 * (1 - progress * 0.5));
       const flameY = botY - candleH - fc.u * 0.6 + flicker;
-      fc.circle(cx, flameY, fc.u * 0.9, 'pencil', 1.0, 'solid');
+      fc.path([[cx - candleW * 0.25, botY - candleH - fc.u * 0.4], [cx + flicker, flameY - flameH], [cx + candleW * 0.25, botY - candleH - fc.u * 0.4]], 'pencil', 1.0);
       fc.glow(cx, flameY, fc.u * 2.2, '#F59E0B', 0.85);
+      fc.glow(cx, botY - candleH - fc.u * 0.3, fc.u * 0.8, '#38BDF8', 0.9);
     } else {
-      // Humo tenue
-      fc.text('~ humo ~', cx, botY - candleH - fc.u * 0.9, 0.7, 'pencil', 'center');
+      // Humo tenue ondulante ascendiendo
+      for (let s = 0; s < 3; s++) {
+        const sPhase = ((this.t * 0.6 + s * 0.3) % 1);
+        const sx = cx + Math.sin(this.t * 3 + s) * (fc.u * 0.5);
+        const sy = botY - candleH - fc.u * 0.8 - sPhase * (fc.u * 2.5);
+        fc.glow(sx, sy, fc.u * (0.6 + sPhase * 0.8), '#94A3B8', (1 - sPhase) * 0.5);
+      }
+      fc.text('~ llama extinguida ~', cx, botY - candleH - fc.u * 1.2, 0.75, 'pencil', 'center');
     }
 
     // Telemetría
-    fc.text(`O₂ disponible: ${f(o2Remaining, 1)}%`, w * 0.08, h * 0.12, 0.85, 'ink');
-    fc.text(`Agua ascendida: +${f(progress * 20, 1)}% vol`, w * 0.08, h * 0.18, 0.85, 'pencil');
+    fc.text(`O₂ en vaso: ${f(o2Remaining, 1)}%`, w * 0.06, h * 0.12, 0.85, 'ink');
+    fc.text(`Agua ascendida: +${f(progress * 21, 1)}%`, w * 0.06, h * 0.18, 0.85, 'pencil');
   }
 
   readouts(): Readout[] {
@@ -333,6 +808,7 @@ class SolubilitySaturationSim implements FigureRuntime {
   animated = true;
   controls: SimControl[];
   values: Record<string, number | boolean>;
+  t = 0;
 
   constructor(soluteName: string, initAdded: number, initTemp: number) {
     this.values = { added: initAdded, temp: initTemp };
@@ -346,12 +822,13 @@ class SolubilitySaturationSim implements FigureRuntime {
     if (val !== undefined && typeof val === 'number') this.values[id] = val;
   }
 
-  update() {}
+  update(dt: number) {
+    this.t += dt;
+  }
 
   draw(fc: FigureCanvas) {
     const added = this.values.added as number;
     const temp = this.values.temp as number;
-    // Solubilidad del NaCl aprox: 35.7 + 0.03 * T
     const maxSol = 35 + (temp / 100) * 15;
     const precipitate = Math.max(0, added - maxSol);
     const isSat = added >= maxSol;
@@ -359,36 +836,40 @@ class SolubilitySaturationSim implements FigureRuntime {
     const w = fc.w;
     const h = fc.h;
     const cx = w * 0.45;
-    const bw = w * 0.46;
-    const topY = h * 0.2;
+    const bw = w * 0.44;
+    const bh = h * 0.58;
     const botY = h * 0.85;
 
-    // Vaso de precipitados
-    fc.line(cx - bw / 2, topY, cx - bw / 2, botY, 'ink', 1.8);
-    fc.line(cx + bw / 2, topY, cx + bw / 2, botY, 'ink', 1.8);
-    fc.line(cx - bw / 2, botY, cx + bw / 2, botY, 'ink', 2.2);
+    // Vaso de precipitados con pico y graduación
+    drawRealisticBeaker(fc, cx, botY, bw, bh, { spout: true, ticks: 4, label: '100 ml H₂O' });
 
-    // Agua
-    const waterTop = topY + (botY - topY) * 0.3;
-    fc.rect(cx - bw / 2 + 2, waterTop, bw - 4, botY - waterTop, 'pencil', 0.8, 'hi');
-    fc.glow(cx, (waterTop + botY) / 2, bw * 0.4, temp > 50 ? '#F59E0B' : '#38BDF8', 0.35);
+    // Agua con olas fluidas vivas, menisco y gradiente
+    const waterH = bh * 0.62;
+    drawFluidLiquid(fc, cx, botY, bw - 4, waterH, temp > 50 ? '#0284C7' : '#38BDF8', {
+      time: this.t,
+      waveAmp: 2.2,
+      meniscus: true,
+      bubbles: temp > 65,
+      bubbleCount: 6,
+      temp,
+      opacity: 0.6,
+    });
 
-    // Partículas disueltas
-    const dissolvedCount = Math.min(24, Math.floor((Math.min(added, maxSol) / maxSol) * 24));
+    // Partículas de soluto disueltas en movimiento browniano
+    const dissolvedCount = Math.min(22, Math.floor((Math.min(added, maxSol) / maxSol) * 22));
     for (let i = 0; i < dissolvedCount; i++) {
-      const px = cx - bw * 0.35 + (i % 6) * (bw * 0.14);
-      const py = waterTop + fc.u * 0.8 + Math.floor(i / 6) * (fc.u * 1.1);
-      fc.circle(px, py, fc.u * 0.25, 'ink', 1.0, 'solid');
+      const px = cx - bw * 0.32 + ((i * 19) % Math.floor(bw * 0.64)) + Math.sin(this.t * 2 + i) * (fc.u * 0.18);
+      const py = botY - waterH * 0.15 - ((i * 13) % Math.floor(waterH * 0.7)) + Math.cos(this.t * 2.5 + i) * (fc.u * 0.18);
+      fc.circle(px, py, fc.u * 0.22, 'ink', 0.9, 'solid');
     }
 
-    // Precipitado en el fondo
+    // Montículo orgánico de cristales de precipitado acumulados en el fondo
     if (precipitate > 0) {
-      const precH = Math.min(fc.u * 2, (precipitate / 40) * (fc.u * 2));
-      fc.rect(cx - bw * 0.35, botY - precH, bw * 0.7, precH, 'ink', 1.2, 'ink');
-      fc.text(`Precipitado: ${f(precipitate, 1)} g`, cx, botY - precH - fc.u * 0.3, 0.75, 'pencil', 'center');
+      drawPrecipitatePile(fc, cx, botY, bw * 0.7, precipitate);
+      fc.text(`Precipitado no disuelto: ${f(precipitate, 1)} g`, cx, botY + fc.u * 1.5, 0.78, 'pencil', 'center');
     }
 
-    fc.text(isSat ? 'SOLUCIÓN SATURADA' : 'SOLUCIÓN INSATURADA', cx, topY - fc.u * 0.3, 0.85, 'ink', 'center');
+    fc.text(isSat ? 'SOLUCIÓN SATURADA (Límite alcanzado)' : 'SOLUCIÓN INSATURADA (Capacidad libre)', cx, h * 0.14, 0.88, 'ink', 'center');
   }
 
   readouts(): Readout[] {
@@ -445,38 +926,59 @@ class GasReactionSim implements FigureRuntime {
     const w = fc.w;
     const h = fc.h;
     const cx = w * 0.45;
-    const botY = h * 0.82;
+    const botY = h * 0.78;
 
     const bicarb = this.values.bicarb as number;
     const rxProgress = Math.min(1, this.t / 4);
-    const balloonRadius = fc.u * (0.8 + rxProgress * (bicarb / 10) * 1.2);
+    const balloonRadius = fc.u * (0.8 + rxProgress * (bicarb / 10) * 1.3);
 
-    // Balanza digital debajo
-    fc.rect(cx - w * 0.35, botY + 4, w * 0.7, h * 0.1, 'ink', 1.5);
-    fc.text(`Balanza: 160.0 g (Constante)`, cx, botY + h * 0.07, 0.8, 'pencil', 'center');
+    // Plataforma de la Balanza Digital debajo
+    fc.rect(cx - w * 0.35, botY + 6, w * 0.7, h * 0.12, 'ink', 1.6);
+    fc.hatch(cx - w * 0.36, botY + h * 0.12 + 6, cx + w * 0.36, botY + h * 0.12 + 6, 1);
+    fc.text(`Balanza digital: 160.00 g (Masa conservada)`, cx, botY + h * 0.08, 0.85, 'pencil', 'center');
 
-    // Botella
-    const bW = w * 0.28;
-    const bH = h * 0.38;
-    fc.rect(cx - bW / 2, botY - bH, bW, bH, 'ink', 1.8);
-    fc.line(cx - fc.u * 0.7, botY - bH - fc.u * 1.2, cx - fc.u * 0.7, botY - bH, 'ink', 1.8);
-    fc.line(cx + fc.u * 0.7, botY - bH - fc.u * 1.2, cx + fc.u * 0.7, botY - bH, 'ink', 1.8);
+    // Matraz Erlenmeyer cónico realista
+    const bW = w * 0.36;
+    const bH = h * 0.46;
+    drawErlenmeyerFlask(fc, cx, botY, bW, bH);
 
-    // Vinagre con burbujas de efervescencia
-    fc.rect(cx - bW / 2 + 2, botY - bH * 0.5, bW - 4, bH * 0.5, 'pencil', 0.8, 'hi');
+    // Líquido (vinagre) en la base cónica con ondas
+    const liquidH = bH * 0.4;
+    drawFluidLiquid(fc, cx, botY, bW * 0.82, liquidH, '#FDE047', {
+      time: this.t,
+      waveAmp: rxProgress > 0 && rxProgress < 0.95 ? 4.0 : 1.5,
+      meniscus: true,
+      bubbles: rxProgress > 0 && rxProgress < 0.95,
+      bubbleCount: 16,
+      opacity: 0.55,
+    });
+
+    // Capa de espuma efervescente sobre el líquido
     if (rxProgress > 0 && rxProgress < 0.95) {
-      for (let i = 0; i < 14; i++) {
-        const bx = cx - bW * 0.35 + Math.random() * (bW * 0.7);
-        const by = botY - Math.random() * (bH * 0.45);
-        fc.circle(bx, by, fc.u * 0.2, 'pencil', 0.8);
+      const foamTopY = botY - liquidH;
+      for (let i = 0; i < 12; i++) {
+        const fx = cx - bW * 0.28 + (i / 11) * (bW * 0.56) + Math.sin(this.t * 5 + i) * 3;
+        const fy = foamTopY + Math.sin(this.t * 4 + i) * 2;
+        fc.circle(fx, fy, fc.u * (0.25 + (i % 3) * 0.1), 'ink', 0.8);
+        fc.glow(fx, fy, fc.u * 0.4, '#FFFFFF', 0.8);
       }
     }
 
-    // Globo inflado sobre la boquilla
-    const neckTop = botY - bH - fc.u * 1.2;
-    fc.circle(cx, neckTop - balloonRadius * 0.9, balloonRadius * 2, 'ink', 1.5, 'solid');
-    fc.glow(cx, neckTop - balloonRadius * 0.9, balloonRadius * 1.3, '#EC4899', 0.7);
-    fc.text('CO₂', cx, neckTop - balloonRadius * 0.9 + fc.u * 0.25, 0.7, 'ink', 'center');
+    // Globo inflado sobre la boquilla del matraz
+    const neckTop = botY - bH;
+    const balloonCenterY = neckTop - balloonRadius * 0.95;
+
+    // Cuello de goma del globo sujeto a la boca
+    fc.path([[cx - fc.u * 0.5, neckTop + 4], [cx - balloonRadius * 0.35, balloonCenterY + balloonRadius * 0.8], [cx + balloonRadius * 0.35, balloonCenterY + balloonRadius * 0.8], [cx + fc.u * 0.5, neckTop + 4]], 'pencil', 1.2);
+
+    // Cuerpo esférico 3D del globo
+    fc.circle(cx, balloonCenterY, balloonRadius * 2, 'ink', 1.6, 'solid');
+    fc.glow(cx, balloonCenterY, balloonRadius * 1.35, '#EC4899', 0.75);
+    // Reflejo de luz en el látex del globo
+    fc.glow(cx - balloonRadius * 0.35, balloonCenterY - balloonRadius * 0.35, balloonRadius * 0.5, '#FFFFFF', 0.85);
+
+    fc.text('CO₂ gas', cx, balloonCenterY + fc.u * 0.3, 0.75, 'ink', 'center');
+    fc.text(`Volumen gas: ${f(rxProgress * (bicarb * 0.24), 2)} L`, w * 0.06, h * 0.12, 0.85, 'ink');
   }
 
   readouts(): Readout[] {
@@ -665,6 +1167,7 @@ class PhScaleIndicatorSim implements FigureRuntime {
   animated = true;
   controls: SimControl[];
   values: Record<string, number | boolean>;
+  t = 0;
 
   constructor(initPh: number) {
     this.values = { ph: initPh };
@@ -677,40 +1180,94 @@ class PhScaleIndicatorSim implements FigureRuntime {
     if (val !== undefined && typeof val === 'number') this.values[id] = val;
   }
 
-  update() {}
+  update(dt: number) {
+    this.t += dt;
+  }
 
   draw(fc: FigureCanvas) {
     const ph = this.values.ph as number;
     const w = fc.w;
     const h = fc.h;
     const cx = w * 0.45;
-    const botY = h * 0.8;
+    const botY = h * 0.82;
 
-    // Color según pH con col morada (ácido=rojo/fucsia, neutro=morado, base=verde/amarillo)
+    // Color según viraje de col morada
     const color =
       ph < 3 ? '#EF4444' : ph < 6 ? '#EC4899' : ph < 8 ? '#8B5CF6' : ph < 11 ? '#10B981' : '#F59E0B';
     const desc = ph < 7 ? 'ÁCIDO' : ph === 7 ? 'NEUTRO' : 'BASE / ALCALINO';
 
-    // Tubo de ensayo con líquido
-    const tW = w * 0.26;
-    const tH = h * 0.45;
-    fc.line(cx - tW / 2, botY - tH, cx - tW / 2, botY, 'ink', 1.8);
-    fc.line(cx + tW / 2, botY - tH, cx + tW / 2, botY, 'ink', 1.8);
-    fc.arc(cx, botY, tW / 2, 0, Math.PI, 'ink', 1.8);
+    // Vaso de precipitados
+    const tW = w * 0.38;
+    const tH = h * 0.48;
+    drawRealisticBeaker(fc, cx, botY, tW, tH, { spout: true, ticks: 3, label: 'Muestra' });
 
-    fc.rect(cx - tW / 2 + 2, botY - tH * 0.65, tW - 4, tH * 0.65, 'pencil', 0.8, 'hi');
-    fc.glow(cx, botY - tH * 0.35, tW * 0.4, color, 0.85);
+    // Líquido fluido con viraje de color y ondas vivas
+    const liquidH = tH * 0.65;
+    drawFluidLiquid(fc, cx, botY, tW - 4, liquidH, color, {
+      time: this.t,
+      waveAmp: 2.2,
+      meniscus: true,
+      bubbles: true,
+      bubbleCount: 5,
+      opacity: 0.7,
+    });
+
+    // Gotero dosificador de indicador natural arriba
+    const dropperX = cx;
+    const dropperY = botY - tH - fc.u * 1.8;
+    // Pipeta de vidrio y bulbo de goma
+    fc.line(dropperX - fc.u * 0.25, dropperY - fc.u * 2, dropperX - fc.u * 0.1, dropperY, 'ink', 1.6);
+    fc.line(dropperX + fc.u * 0.25, dropperY - fc.u * 2, dropperX + fc.u * 0.1, dropperY, 'ink', 1.6);
+    fc.circle(dropperX, dropperY - fc.u * 2.5, fc.u * 1.1, 'pencil', 1.2, 'solid');
+    fc.glow(dropperX, dropperY - fc.u * 2.5, fc.u * 1.3, '#8B5CF6', 0.6);
+
+    // Gota de indicador cayendo cíclicamente
+    const dropPhase = ((this.t * 1.1) % 1);
+    const dropStartY = dropperY + 2;
+    const dropEndY = botY - liquidH;
+    const currentDropY = dropStartY + dropPhase * (dropEndY - dropStartY);
+
+    if (dropPhase < 0.92) {
+      // Gota en vuelo (forma de lágrima)
+      fc.circle(dropperX, currentDropY, fc.u * 0.32, 'ink', 1.0, 'solid');
+      fc.glow(dropperX, currentDropY, fc.u * 0.6, '#8B5CF6', 0.85);
+    } else {
+      // Onda circular concéntrica al chocar con la superficie
+      const rippleR = (dropPhase - 0.92) * (fc.u * 4.5);
+      const l = fc.lctx;
+      l.save();
+      l.beginPath();
+      l.ellipse(dropperX, dropEndY, rippleR, rippleR * 0.35, 0, 0, Math.PI * 2);
+      l.strokeStyle = withAlpha('#FFFFFF', 0.75);
+      l.lineWidth = 1.8;
+      l.stroke();
+      l.restore();
+      fc.glow(dropperX, dropEndY, rippleR * 1.5, '#FFFFFF', 0.6);
+    }
 
     // Barra de escala de pH horizontal
-    const barX = w * 0.1;
-    const barY = h * 0.16;
-    const barW = w * 0.8;
+    const barX = w * 0.08;
+    const barY = h * 0.15;
+    const barW = w * 0.84;
     const barH = fc.u * 0.9;
     fc.rect(barX, barY, barW, barH, 'ink', 1.2);
 
+    // Gradiente continuo de la escala de pH en lctx
+    const l = fc.lctx;
+    l.save();
+    const gPh = l.createLinearGradient(barX, barY, barX + barW, barY);
+    gPh.addColorStop(0, '#EF4444');
+    gPh.addColorStop(0.25, '#EC4899');
+    gPh.addColorStop(0.5, '#8B5CF6');
+    gPh.addColorStop(0.75, '#10B981');
+    gPh.addColorStop(1, '#F59E0B');
+    l.fillStyle = gPh;
+    l.fillRect(barX + 2, barY + 2, barW - 4, barH - 4);
+    l.restore();
+
     const pinX = barX + (ph / 14) * barW;
-    fc.arrow(pinX, barY - fc.u * 0.8, pinX, barY, 'pencil', 1.5);
-    fc.text(`pH = ${f(ph, 1)} (${desc})`, cx, botY - tH - fc.u * 0.5, 0.9, 'pencil', 'center');
+    fc.arrow(pinX, barY - fc.u * 0.7, pinX, barY, 'ink', 1.8);
+    fc.text(`pH = ${f(ph, 1)} (${desc})`, cx, barY - fc.u * 1.2, 0.9, 'pencil', 'center');
   }
 
   readouts(): Readout[] {

@@ -795,14 +795,23 @@ const EXAMPLES_L1: Example[] = [
       mistakes: [],
     },
     sketch: (s) => {
-      s.rect(X0 + 50, 60, 120, 200);
-      s.line(X0 + 50, 130, X0 + 170, 130);
-      s.line(X0 + 50, 195, X0 + 170, 195);
+      // Probeta con pie hexagonal y boca con pico
+      s.ellipse(X0 + 110, 260, 140, 26);
+      s.line(X0 + 60, 60, X0 + 60, 260);
+      s.line(X0 + 160, 60, X0 + 160, 260);
+      s.ellipse(X0 + 110, 60, 100, 20);
+      // Meniscos curvados entre capas de líquidos inmiscibles
+      s.curve([[X0 + 60, 125], [X0 + 110, 132], [X0 + 160, 125]]);
+      s.curve([[X0 + 60, 192], [X0 + 110, 198], [X0 + 160, 192]]);
+      // Corcho 3D con elipse superior
+      s.ellipse(X0 + 110, 100, 44, 20);
+      s.line(X0 + 88, 100, X0 + 88, 120);
+      s.line(X0 + 132, 100, X0 + 132, 120);
+      s.curve([[X0 + 88, 120], [X0 + 110, 128], [X0 + 132, 120]]);
+      s.text(X0 + 102, 114, 'C', 26);
       s.text(X0 + 190, 100, 'Aceite (0.92 g/cm³)', 36);
-      s.text(X0 + 190, 165, 'Agua (1.00 g/cm³)', 36);
-      s.text(X0 + 190, 230, 'Miel (1.42 g/cm³)', 36);
-      s.circle(X0 + 110, 95, 25);
-      s.text(X0 + 102, 102, 'C', 26);
+      s.text(X0 + 190, 160, 'Agua (1.00 g/cm³)', 36);
+      s.text(X0 + 190, 220, 'Miel (1.42 g/cm³)', 36);
       s.text(X0 + 190, 275, 'Corcho: m=15g, V=20cm³', 34);
     },
   },
@@ -820,13 +829,28 @@ const EXAMPLES_L1: Example[] = [
       mistakes: [],
     },
     sketch: (s) => {
-      s.rect(X0 + 20, 100, 90, 120);
-      s.rect(X0 + 130, 100, 90, 120);
-      s.rect(X0 + 240, 100, 90, 120);
-      s.text(X0 + 35, 250, 'Sólido', 32);
-      s.text(X0 + 145, 250, 'Líquido', 32);
-      s.text(X0 + 265, 250, 'Gas', 32);
-      s.text(X0 + 60, 75, 'T = 25 °C  (H₂O)', 38);
+      // Vaso de precipitados con pico vertedor y marcas
+      s.path([[X0 + 40, 75], [X0 + 50, 80], [X0 + 50, 240], [X0 + 60, 250], [X0 + 160, 250], [X0 + 170, 240], [X0 + 170, 80], [X0 + 176, 76]]);
+      // Línea de agua ondulada con menisco
+      s.curve([[X0 + 50, 150], [X0 + 80, 155], [X0 + 110, 148], [X0 + 140, 154], [X0 + 170, 149]]);
+      // Cubo de hielo 3D isométrico flotando
+      s.poly([[X0 + 80, 120], [X0 + 105, 110], [X0 + 130, 120], [X0 + 105, 130]]);
+      s.line(X0 + 80, 120, X0 + 80, 145);
+      s.line(X0 + 105, 130, X0 + 105, 155);
+      s.line(X0 + 130, 120, X0 + 130, 145);
+      s.curve([[X0 + 80, 145], [X0 + 105, 155], [X0 + 130, 145]]);
+      // Mechero y llama abajo
+      s.curve([[X0 + 95, 275], [X0 + 110, 256], [X0 + 125, 275]]);
+      s.line(X0 + 100, 275, X0 + 100, 290);
+      s.line(X0 + 120, 275, X0 + 120, 290);
+      // Cintas de vapor
+      s.curve([[X0 + 80, 75], [X0 + 75, 55], [X0 + 85, 40]]);
+      s.curve([[X0 + 120, 75], [X0 + 125, 55], [X0 + 115, 38]]);
+      s.curve([[X0 + 150, 75], [X0 + 145, 55], [X0 + 155, 42]]);
+      s.text(X0 + 200, 100, 'Vapor (T ≥ 100°C)', 36);
+      s.text(X0 + 200, 160, 'Agua líquida', 36);
+      s.text(X0 + 200, 220, 'Hielo flotando', 36);
+      s.text(X0 + 200, 270, 'Calor (Mechero)', 36);
     },
   },
   {
@@ -843,13 +867,21 @@ const EXAMPLES_L1: Example[] = [
       mistakes: [],
     },
     sketch: (s) => {
-      s.line(X0 + 30, 260, X0 + 270, 260);
-      s.rect(X0 + 60, 90, 120, 170);
-      s.rect(X0 + 105, 180, 30, 80);
-      s.circle(X0 + 120, 160, 16);
-      s.text(X0 + 200, 140, 'Vaso 250 ml', 34);
-      s.text(X0 + 200, 200, 'Agua en plato', 34);
-      s.text(X0 + 200, 240, 'Vela encendida', 34);
+      // Plato hondo con curva
+      s.curve([[X0 + 20, 240], [X0 + 50, 265], [X0 + 230, 265], [X0 + 260, 240]]);
+      // Vaso invertido con domo superior redondeado
+      s.line(X0 + 65, 260, X0 + 65, 120);
+      s.line(X0 + 175, 260, X0 + 175, 120);
+      s.arc(X0 + 120, 120, 55, Math.PI, 2 * Math.PI);
+      // Menisco de agua ascendida
+      s.curve([[X0 + 65, 215], [X0 + 120, 222], [X0 + 175, 215]]);
+      // Vela con cera y llama
+      s.rect(X0 + 105, 190, 30, 70);
+      s.line(X0 + 120, 190, X0 + 120, 178);
+      s.curve([[X0 + 112, 178], [X0 + 120, 158], [X0 + 128, 178]]);
+      s.text(X0 + 200, 130, 'Vaso invertido', 34);
+      s.text(X0 + 200, 180, 'Llama consume O₂', 34);
+      s.text(X0 + 200, 230, 'Agua asciende +20%', 34);
     },
   },
   {
@@ -866,12 +898,20 @@ const EXAMPLES_L1: Example[] = [
       mistakes: [],
     },
     sketch: (s) => {
-      s.rect(X0 + 50, 90, 130, 160);
-      s.line(X0 + 50, 150, X0 + 180, 150);
-      s.text(X0 + 60, 220, '•••• precipitado', 26);
-      s.text(X0 + 200, 130, '100 ml H₂O (20 °C)', 34);
-      s.text(X0 + 200, 180, 'Soluto: 38 g NaCl', 34);
-      s.text(X0 + 200, 230, 'Límite: 36 g/100ml', 34);
+      // Vaso de precipitados con pico vertedor y marcas
+      s.path([[X0 + 40, 85], [X0 + 50, 90], [X0 + 50, 240], [X0 + 60, 250], [X0 + 170, 250], [X0 + 180, 240], [X0 + 180, 90], [X0 + 186, 86]]);
+      // Líquido con onda suave
+      s.curve([[X0 + 50, 150], [X0 + 85, 154], [X0 + 115, 147], [X0 + 145, 153], [X0 + 180, 149]]);
+      // Montículo orgánico de cristales de sal en el fondo
+      s.poly([[X0 + 80, 248], [X0 + 95, 232], [X0 + 115, 228], [X0 + 135, 234], [X0 + 150, 248]]);
+      s.circle(X0 + 90, 240, 6);
+      s.circle(X0 + 105, 235, 6);
+      s.circle(X0 + 120, 234, 6);
+      s.circle(X0 + 135, 238, 6);
+      s.text(X0 + 200, 120, '100 ml H₂O (20 °C)', 34);
+      s.text(X0 + 200, 170, 'Soluto: 38 g NaCl', 34);
+      s.text(X0 + 200, 220, 'Límite: 36 g/100ml', 34);
+      s.text(X0 + 200, 260, 'Precipitado: 2 g', 34);
     },
   },
   {
@@ -888,10 +928,21 @@ const EXAMPLES_L1: Example[] = [
       mistakes: [],
     },
     sketch: (s) => {
-      s.rect(X0 + 70, 140, 80, 110);
-      s.circle(X0 + 110, 100, 40);
-      s.rect(X0 + 40, 255, 140, 25);
-      s.text(X0 + 65, 272, '160.0 g', 26);
+      // Matraz Erlenmeyer cónico con cuello
+      s.line(X0 + 95, 140, X0 + 95, 165);
+      s.line(X0 + 125, 140, X0 + 125, 165);
+      s.path([[X0 + 95, 165], [X0 + 55, 245], [X0 + 65, 252], [X0 + 155, 252], [X0 + 165, 245], [X0 + 125, 165]]);
+      // Vinagre líquido en el fondo con onda y burbujitas
+      s.curve([[X0 + 68, 225], [X0 + 110, 228], [X0 + 152, 225]]);
+      s.circle(X0 + 85, 235, 8);
+      s.circle(X0 + 110, 238, 6);
+      s.circle(X0 + 130, 234, 7);
+      // Globo inflado sobre el cuello
+      s.ellipse(X0 + 110, 95, 75, 85);
+      s.line(X0 + 100, 138, X0 + 120, 138);
+      // Balanza
+      s.rect(X0 + 40, 256, 140, 28);
+      s.text(X0 + 72, 276, '160.0 g', 26);
       s.text(X0 + 170, 110, 'Globo con CO₂', 34);
       s.text(X0 + 170, 170, 'Vinagre + Bicarbonato', 34);
       s.text(X0 + 170, 230, 'Balanza cerrada', 34);
