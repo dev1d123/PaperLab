@@ -63,18 +63,19 @@ class PaperLabBackendTestCase(unittest.TestCase):
         self.assertIn("version", data)
 
     def test_skills_catalog(self):
-        """Verifica que /skills exponga los 4 skills y los 23 tipos de la rúbrica."""
+        """Verifica que /skills exponga los 5 skills y los 31 tipos de la rúbrica."""
         response = self.client.get("/skills")
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        self.assertEqual(data["total_skills"], 4)
-        self.assertEqual(data["total_exercise_types"], 23)
+        self.assertEqual(data["total_skills"], 5)
+        self.assertEqual(data["total_exercise_types"], 31)
 
         skill_ids = [s["skill_id"] for s in data["skills"]]
         self.assertIn("physics", skill_ids)
         self.assertIn("circuit", skill_ids)
         self.assertIn("flowchart", skill_ids)
         self.assertIn("math_geo", skill_ids)
+        self.assertIn("chemistry", skill_ids)
 
     def test_normalize_skill_aliases(self):
         """Verifica que los alias de frontend (ej: 'circuits', 'math') se normalicen."""
@@ -83,6 +84,8 @@ class PaperLabBackendTestCase(unittest.TestCase):
         self.assertEqual(normalize_skill_id("flowcharts"), SkillId.FLOWCHART)
         self.assertEqual(normalize_skill_id("math"), SkillId.MATH_GEO)
         self.assertEqual(normalize_skill_id("geometria"), SkillId.MATH_GEO)
+        self.assertEqual(normalize_skill_id("chemistry"), SkillId.CHEMISTRY)
+        self.assertEqual(normalize_skill_id("quimica"), SkillId.CHEMISTRY)
 
     def test_invalid_skill_returns_404(self):
         """Verifica que solicitar un skill no existente devuelva 404."""

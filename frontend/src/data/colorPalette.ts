@@ -157,6 +157,20 @@ export const moduleThemeConfig = {
     bgGradient: 'from-purple-950/40 via-slate-900/60 to-slate-950/80',
     tags: ['Pitágoras', 'Trigonometría', 'Gráficos f(x)', 'Prismas 3D'],
     summary: 'Traza triángulos y coordenadas a mano: PaperLab proyecta los cuadrados de Pitágoras en 3D, mide ángulos y grafica curvas sobre el papel.'
+  },
+  chemistry: {
+    id: 'chemistry',
+    title: 'Química Escolar',
+    subtitle: 'Materia, densidad, combustión, gases y pH',
+    accent: '#EA580C',
+    secondary: '#F97316',
+    badge: 'Química Experimental AR',
+    glow: 'shadow-[0_0_25px_rgba(234,88,12,0.35)]',
+    cardBorder: 'border-orange-500/30 hover:border-orange-400',
+    icon: 'FlaskConical',
+    bgGradient: 'from-orange-950/40 via-slate-900/60 to-slate-950/80',
+    tags: ['Densidad', 'Combustión', 'pH', 'Reacciones'],
+    summary: 'Dibuja probetas, matraces y fuego: PaperLab simula fluidos reales, llamas vivas y reacciones químicas sobre tu cuaderno.'
   }
 };
 

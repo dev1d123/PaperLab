@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: paperlab-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: CONFIDENCE_THRESHOLD
+        value: "0.8"
+      - key: MAX_IMAGE_SIZE_MB
+        value: "10"
+      - key: LLM_TIMEOUT_SECONDS
+        value: "60"
+      - key: MAX_RETRIES
+        value: "1"
+      - key: GEMINI_API_KEY
+        sync: false
+

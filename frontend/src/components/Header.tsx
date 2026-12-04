@@ -21,6 +21,7 @@ const MODULE_LABEL: Record<string, { label: string; ink: string }> = {
   circuits: { label: 'Circuitos', ink: '#ffc81f' },
   flowcharts: { label: 'Algoritmos', ink: '#12a96e' },
   math: { label: 'Matemáticas', ink: '#ff4f9e' },
+  chemistry: { label: 'Química', ink: '#EA580C' },
 };
 
 export const Header: React.FC<HeaderProps> = ({
@@ -48,7 +49,13 @@ export const Header: React.FC<HeaderProps> = ({
           {currentModule && (
             <div className="hidden sm:flex items-center gap-2 pl-3 text-xs font-telemetry">
               <button
-                onClick={onGoHome}
+                onClick={() => {
+                  if (typeof window !== 'undefined' && window.history.length > 1) {
+                    window.history.back();
+                  } else {
+                    onGoHome();
+                  }
+                }}
                 data-juice
                 className="juicy ink-chip flex items-center gap-1.5 px-3 py-1.5 cursor-pointer"
               >

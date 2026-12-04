@@ -6,11 +6,12 @@ from pydantic import BaseModel, Field
 
 
 class SkillId(str, Enum):
-    """Identificadores canónicos de los 4 módulos de PaperLab."""
+    """Identificadores canónicos de los 5 módulos de PaperLab."""
     PHYSICS = "physics"
     CIRCUIT = "circuit"
     FLOWCHART = "flowchart"
     MATH_GEO = "math_geo"
+    CHEMISTRY = "chemistry"
 
 
 # Mapeo de alias para compatibilidad con frontend y peticiones de usuario
@@ -30,6 +31,9 @@ SKILL_ALIASES = {
     "math_geo": SkillId.MATH_GEO,
     "geometria": SkillId.MATH_GEO,
     "geometry": SkillId.MATH_GEO,
+    "chemistry": SkillId.CHEMISTRY,
+    "quimica": SkillId.CHEMISTRY,
+    "química": SkillId.CHEMISTRY,
 }
 
 

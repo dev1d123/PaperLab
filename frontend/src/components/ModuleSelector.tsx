@@ -4,6 +4,7 @@ import {
   Zap, 
   GitBranch, 
   Triangle, 
+  FlaskConical,
   Camera, 
   ArrowRight,
   Upload,
@@ -18,6 +19,7 @@ const INKS: Record<string, { bg: string; fg: string; soft: string; radius: strin
   circuits: { bg: '#ffc81f', fg: '#211a33', soft: '#ffe58a', radius: '6px 26px 22px 22px' },
   flowcharts: { bg: '#12a96e', fg: '#fffaf0', soft: '#9eeac6', radius: '22px 6px 26px 22px' },
   math: { bg: '#ff4f9e', fg: '#fffaf0', soft: '#ffb9da', radius: '26px 22px 6px 22px' },
+  chemistry: { bg: '#EA580C', fg: '#fffaf0', soft: '#fdba74', radius: '22px 22px 6px 26px' },
 };
 const BLOBS = ['46% 54% 42% 58% / 52% 44% 56% 48%', '60% 40% 55% 45% / 45% 60% 40% 55%', '38% 62% 50% 50% / 60% 40% 60% 40%'];
 import { MissionCard } from '../game/GameUI';
@@ -80,6 +82,16 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ onSelectModule, 
       darkAccent: '#a855f7',
       icon: Triangle,
       exerciseCount: 5
+    },
+    {
+      id: 'chemistry',
+      index: '05',
+      title: 'Química Escolar',
+      concept: 'Materia, densidad, combustión, gases y pH',
+      accent: '#EA580C',
+      darkAccent: '#F97316',
+      icon: FlaskConical,
+      exerciseCount: 8
     }
   ];
 
@@ -252,6 +264,64 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ onSelectModule, 
         formula: 'L₁ // L₂  |  θ_ext = α + β',
         drawnSyntax: 'Rectas paralelas cortadas por secante o triángulos con incógnita angular x.'
       }
+    ],
+    chemistry: [
+      {
+        id: 'chemistry_density_tower',
+        emoji: '🧪',
+        name: 'Torre de Densidades (Arquímedes)',
+        formula: 'ρ = m / V  |  F_empuje = ρ_liq·g·V_sum',
+        drawnSyntax: 'Probeta o vaso con capas líquidas estratificadas (aceite, agua, miel) y objeto flotante.'
+      },
+      {
+        id: 'chemistry_kinetic_states',
+        emoji: '🧊',
+        name: 'Teoría Cinético-Molecular',
+        formula: 'Ec = ³⁄₂·k_B·T  |  Sólido, Líquido, Gas',
+        drawnSyntax: 'Recipientes rotulados con partículas en red rígida, fluido o colisiones en expansión.'
+      },
+      {
+        id: 'chemistry_candle_combustion',
+        emoji: '🕯️',
+        name: 'Combustión y Consumo de O₂',
+        formula: 'Parafina + O₂ ➔ CO₂ + H₂O',
+        drawnSyntax: 'Vela encendida en plato con agua cubierta por un vaso invertido que consume el comburente.'
+      },
+      {
+        id: 'chemistry_solubility',
+        emoji: '🧂',
+        name: 'Solubilidad y Saturación',
+        formula: 'S(T) = g soluto / 100 g H₂O',
+        drawnSyntax: 'Vaso con agua y masa de soluto (NaCl o azúcar) con precipitado en el fondo si se satura.'
+      },
+      {
+        id: 'chemistry_gas_reaction',
+        emoji: '🎈',
+        name: 'Reacción con Desprendimiento de Gas',
+        formula: 'CH₃COOH + NaHCO₃ ➔ CO₂ (g)',
+        drawnSyntax: 'Botella con vinagre y globo en el cuello con bicarbonato; masa total conservada.'
+      },
+      {
+        id: 'chemistry_chromatography',
+        emoji: '🌈',
+        name: 'Cromatografía en Papel',
+        formula: 'Rf = d_pigmento / d_solvente',
+        drawnSyntax: 'Tira de papel filtro con punto de tinta en alcohol separando bandas de color.'
+      },
+      {
+        id: 'chemistry_lewis_3d',
+        emoji: '⚛️',
+        name: 'Estructura de Lewis a Molécula 3D',
+        formula: 'Geometría RPECV (VSEPR)',
+        drawnSyntax: 'Fórmula de puntos de Lewis plana (H₂O, CH₄, CO₂) que se levanta en molécula 3D giratoria.'
+      },
+      {
+        id: 'chemistry_ph_indicator',
+        emoji: '💧',
+        name: 'Escala de pH e Indicador de Color',
+        formula: 'pH = -log₁₀[H⁺]  |  Col Morada',
+        drawnSyntax: 'Tubos de ensayo con muestras ácidas o básicas con viraje de color y escala 0 a 14.'
+      }
     ]
   };
 
@@ -288,12 +358,12 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ onSelectModule, 
       </div>
 
       {/* Stickers de disciplina */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-10">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5 mb-10">
         {disciplines.map((d, idx) => {
           const isSelected = d.id === activeTab;
           const Icon = d.icon;
           const c = INKS[d.id];
-          const tilt = [-2.5, 1.8, -1.2, 2.4][idx];
+          const tilt = [-2.5, 1.8, -1.2, 2.4, -1.8][idx % 5];
           return (
             <button
               key={d.id}

@@ -82,6 +82,9 @@ htmlcov/
 .env.*
 !.env.example
 !.env.template
+apikey.txt
+scratch/
+
 
 # ==============================
 # Jupyter Notebook
@@ -89,6 +92,10 @@ htmlcov/
 .ipynb_checkpoints/
 generador.py
 proyecto_consolidado.md
+CODIGO_FUENTE.md
+script.py
+CODIGO_FUENTE.md
+script.py
 # ==============================
 # Archivos temporales
 # ==============================

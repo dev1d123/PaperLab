@@ -39,8 +39,11 @@ class GeminiDirectLLMAdapter(LLMClient):
             raise LLMAnalysisError("GEMINI_API_KEY no configurada o inválida.")
 
         if self._client is None:
-            self._client = genai.Client(api_key=self.api_key)
-            logger.info(f"Cliente nativo de Google Gemini inicializado con modelo '{self.model_name}'.")
+            self._client = genai.Client(
+                api_key=self.api_key,
+                http_options=types.HttpOptions(api_version="v1beta"),
+            )
+            logger.info(f"Cliente nativo de Google Gemini inicializado con modelo '{self.model_name}' (api_version=v1beta).")
 
         return self._client
 
@@ -78,7 +81,16 @@ class GeminiDirectLLMAdapter(LLMClient):
                 temperature=0.1,
             )
 
-            response = await self._generate_with_fallback(client, contents, config)
+            try:
+                response = await self._generate_with_fallback(client, contents, config)
+            except Exception as call_err:
+                err_msg = str(call_err)
+                if "JSON mode is not enabled" in err_msg or "v1beta" in err_msg:
+                    logger.warning(f"Reintentando llamada a Gemini sin response_mime_type estricto: {err_msg}")
+                    fallback_config = types.GenerateContentConfig(temperature=0.1)
+                    response = await self._generate_with_fallback(client, contents, fallback_config)
+                else:
+                    raise
 
             raw_text = response.text
             if not raw_text:

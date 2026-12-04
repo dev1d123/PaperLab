@@ -40,6 +40,89 @@ export interface ExerciseDefinition {
   simulation_render: Record<string, unknown>;
 }
 
+const CHEMISTRY_EXERCISES: ExerciseDefinition[] = [
+  {
+    id: 'chemistry_density_tower',
+    name: 'Torre de Densidades y Flotabilidad',
+    topicId: 'chemistry',
+    topicName: 'Química Escolar',
+    description: 'Estratificación de líquidos inmiscibles y principio de Arquímedes',
+    visual_syntax: { primary_shapes: ['cylinder', 'liquid_layers'], secondary_markings: ['density_labels'], bounding_box_cues: {} },
+    extracted_parameters: { layers: [], object_mass_g: 15, object_volume_cm3: 20 },
+    simulation_render: { type: 'density_tower' },
+  },
+  {
+    id: 'chemistry_kinetic_states',
+    name: 'Teoría Cinético-Molecular',
+    topicId: 'chemistry',
+    topicName: 'Química Escolar',
+    description: 'Comportamiento de las partículas en sólido, líquido y gas según la temperatura',
+    visual_syntax: { primary_shapes: ['boxes', 'particles'], secondary_markings: ['temperature_label'], bounding_box_cues: {} },
+    extracted_parameters: { substance: 'H2O', initial_temperature_c: 25 },
+    simulation_render: { type: 'kinetic_states' },
+  },
+  {
+    id: 'chemistry_candle_combustion',
+    name: 'Combustión y Consumo de Oxígeno',
+    topicId: 'chemistry',
+    topicName: 'Química Escolar',
+    description: 'Vela encendida bajo vaso invertido con ascenso de agua por consumo de comburente',
+    visual_syntax: { primary_shapes: ['candle', 'jar', 'flame'], secondary_markings: ['jar_volume'], bounding_box_cues: {} },
+    extracted_parameters: { jar_volume_ml: 250, combustion_time_s: 8.5 },
+    simulation_render: { type: 'candle_combustion' },
+  },
+  {
+    id: 'chemistry_solubility',
+    name: 'Solubilidad y Saturación',
+    topicId: 'chemistry',
+    topicName: 'Química Escolar',
+    description: 'Disolución de soluto en agua y precipitado en el fondo',
+    visual_syntax: { primary_shapes: ['beaker', 'precipitate'], secondary_markings: ['solute_mass'], bounding_box_cues: {} },
+    extracted_parameters: { solute_added_g: 38, water_temperature_c: 20 },
+    simulation_render: { type: 'solubility_saturation' },
+  },
+  {
+    id: 'chemistry_gas_reaction',
+    name: 'Reacción con Desprendimiento de Gas',
+    topicId: 'chemistry',
+    topicName: 'Química Escolar',
+    description: 'Vinagre + bicarbonato produciendo CO₂ e inflando un globo con masa constante',
+    visual_syntax: { primary_shapes: ['flask', 'balloon', 'bubbles'], secondary_markings: ['mass_label'], bounding_box_cues: {} },
+    extracted_parameters: { bicarbonate_mass_g: 10, co2_produced_liters: 1.25 },
+    simulation_render: { type: 'gas_reaction' },
+  },
+  {
+    id: 'chemistry_chromatography',
+    name: 'Cromatografía en Papel',
+    topicId: 'chemistry',
+    topicName: 'Química Escolar',
+    description: 'Separación por capilaridad de pigmentos de tinta utilizando alcohol',
+    visual_syntax: { primary_shapes: ['strip', 'color_bands'], secondary_markings: ['solvent_front'], bounding_box_cues: {} },
+    extracted_parameters: { bands: [] },
+    simulation_render: { type: 'mixture_separation' },
+  },
+  {
+    id: 'chemistry_lewis_3d',
+    name: 'Estructura de Lewis a Molécula 3D',
+    topicId: 'chemistry',
+    topicName: 'Química Escolar',
+    description: 'De fórmula plana a geometría molecular espacial 3D',
+    visual_syntax: { primary_shapes: ['formula', 'lewis_dots'], secondary_markings: ['bond_angle'], bounding_box_cues: {} },
+    extracted_parameters: { formula: 'H2O', bond_angle_degrees: 104.5 },
+    simulation_render: { type: 'lewis_to_3d_molecule' },
+  },
+  {
+    id: 'chemistry_ph_indicator',
+    name: 'Escala de pH e Indicador de Color',
+    topicId: 'chemistry',
+    topicName: 'Química Escolar',
+    description: 'Medición de pH con viraje de color por extracto de col morada',
+    visual_syntax: { primary_shapes: ['test_tube', 'color_liquid'], secondary_markings: ['ph_number'], bounding_box_cues: {} },
+    extracted_parameters: { ph_value: 2.2 },
+    simulation_render: { type: 'ph_scale_indicator' },
+  },
+];
+
 export const ALL_EXERCISES: ExerciseDefinition[] = [
   // Módulo 1: Física (6)
   physicsInclinedPlane,
@@ -66,7 +149,10 @@ export const ALL_EXERCISES: ExerciseDefinition[] = [
   mathAnalyticGeometry,
   mathFunctionGraph,
   mathEquationSolver,
-  mathGeometricAngles
+  mathGeometricAngles,
+
+  // Módulo 5: Química Escolar (8)
+  ...CHEMISTRY_EXERCISES
 ];
 
 export const getExercisesByModule = (moduleId: string): ExerciseDefinition[] => {
@@ -82,6 +168,9 @@ export const getExercisesByModule = (moduleId: string): ExerciseDefinition[] => 
   }
   if (normalized === 'math' || normalized === 'matematicas') {
     return ALL_EXERCISES.filter((ex) => ex.topicId === 'math');
+  }
+  if (normalized === 'chemistry' || normalized === 'quimica') {
+    return ALL_EXERCISES.filter((ex) => ex.topicId === 'chemistry');
   }
   return ALL_EXERCISES;
 };
